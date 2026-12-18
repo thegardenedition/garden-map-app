@@ -246,6 +246,50 @@ export function projectPinSvg(): string {
   return pinSvg({ body: PROJECT_PIN_COLOR, accent: PROJECT_PIN_INK, iconPath: PROJECT_ICON_PATH, tipDot: PROJECT_PIN_INK });
 }
 
+/*
+ * [리듬 판 핀 — 대표 12-16 확정, 네이버 지도 전환 12-18]
+ * 네모 머리+꼬리 한 모양에 분야마다 정원 자연색을 채우고 흰 그림을 얹는다. 고른 핀은 어디서나
+ * 단풍색이다. 색은 핀(과 분야 표시)에만 쓰고 단추·제목은 브랜드 초록 그대로 둔다.
+ * 위 네이비 배지(placePinSvg)는 네이버 전환 뒤 지도에서 쓰지 않는다 — 되돌리기 쉽도록 남겨 둔다.
+ */
+export const PIN_NATURAL: Record<SubId, string> = {
+  design: "#4573a6", // 수국
+  engineering: "#4573a6",
+  construction: "#95603a", // 흙
+  general: "#95603a",
+  maintenance: "#4a7f3a", // 잎
+  trendy: "#4a7f3a",
+  nursery: "#1f6b55", // 솔잎
+  supply: "#6b706c", // 돌
+  city_park: "#ad7f00", // 은행잎
+  natural_park: "#ad7f00",
+  garden: "#ad7f00",
+};
+export const PIN_NATURAL_PROJECT = "#7a5ea0"; // 붓꽃
+export const PIN_PICKED = "#b93e28"; // 단풍 — 고른 핀
+
+export function naturalPinColor(group: GroupId, sub?: SubId | null): string {
+  return (sub && PIN_NATURAL[sub]) || PIN_NATURAL[GROUP_FALLBACK[group]] || PIN_NATURAL.general;
+}
+
+// 뾰족한 끝은 viewBox(36×46) 의 (18, 43). 그림 폭을 주면 높이와 끝점이 같은 비율로 따라온다.
+export const RHYTHM_TIP_RATIO = 43 / 46;
+export function rhythmPinSvg(color: string, iconPath: string, width: number): string {
+  const h = Math.round((width * 46) / 36);
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 36 46" aria-hidden="true">` +
+    '<path d="M4 4H32V32H23.5L18 43L12.5 32H4z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>' +
+    `<path d="M5.4 5.4H30.6V30.6H22.6L18 40L13.4 30.6H5.4z" fill="${color}"/>` +
+    '<g transform="translate(8.4 8.4) scale(.8)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    iconPath +
+    "</g></svg>"
+  );
+}
+
+export function rhythmProjectPinSvg(width: number): string {
+  return rhythmPinSvg(PIN_NATURAL_PROJECT, PROJECT_ICON_PATH, width);
+}
+
 export function svgDataUri(svg: string): string {
   return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
 }
