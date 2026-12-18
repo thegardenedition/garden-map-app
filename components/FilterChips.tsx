@@ -31,14 +31,36 @@ const CHIP_HIGHLIGHT_TRANSITION = { type: "spring" as const, damping: 26, stiffn
 function GroupChip({
   group,
   active,
+  tab,
   onClick,
   children,
 }: {
   group?: GroupId;
   active: boolean;
+  tab?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  if (tab)
+    return (
+      <button
+        onClick={onClick}
+        aria-pressed={active}
+        className={`relative flex h-11 flex-shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] font-semibold transition-colors duration-200 ${
+          active ? "text-[var(--color-deep-blue)]" : "text-[#5b6660]"
+        }`}
+      >
+        {group && <CategoryIcon group={group} size={14} color={naturalPinColor(group)} />}
+        {children}
+        {active && (
+          <motion.div
+            layoutId="groupTabUnderline"
+            className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--color-deep-blue)]"
+            transition={CHIP_HIGHLIGHT_TRANSITION}
+          />
+        )}
+      </button>
+    );
   return (
     <button
       onClick={onClick}
@@ -185,18 +207,18 @@ export default function FilterChips({
 
   return (
     <div ref={rootRef} className={isPopover ? "relative flex flex-col gap-2" : "flex flex-col gap-2"}>
-      <div className="flex items-center gap-2">
+      <div className={isPopover ? "flex items-center border-b border-[#e2e5e3] bg-white" : "flex items-center gap-2"}>
         {/* 칩이 화면보다 넓어 잘릴 때, 잘린 자리가 고장난 것처럼 보이지 않도록 오른쪽 끝을
             흐리게 지운다 — 더 있으니 밀어보라는 신호. */}
         <div
-          className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto"
+          className={`no-scrollbar flex min-w-0 flex-1 overflow-x-auto ${isPopover ? "px-1" : "gap-2"}`}
           style={{ maskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)", WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)" }}
         >
-          <GroupChip active={!activeGroup} onClick={() => setActiveGroup(null)}>
+          <GroupChip tab={isPopover} active={!activeGroup} onClick={() => setActiveGroup(null)}>
             전체
           </GroupChip>
           {GROUP_ORDER.map((g) => (
-            <GroupChip key={g} group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
+            <GroupChip key={g} tab={isPopover} group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
               {GROUP_LABEL[g]}
             </GroupChip>
           ))}
@@ -208,7 +230,11 @@ export default function FilterChips({
             onClick={onReset}
             aria-label="검색 조건 초기화"
             title="초기화"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
+            className={
+              isPopover
+                ? "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--color-deep-blue)]"
+                : "flex h-9 w-9 flex-shrink-0 items-center justify-center border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
+            }
           >
             ↺
           </button>
@@ -224,7 +250,7 @@ export default function FilterChips({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="no-scrollbar absolute left-0 right-0 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
+              className="no-scrollbar absolute left-3 right-3 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
             >
               {subChips}
             </motion.div>

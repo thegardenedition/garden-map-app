@@ -353,7 +353,8 @@ export type InfoIconName =
   | "area"
   | "facility"
   | "search"
-  | "locate";
+  | "locate"
+  | "list";
 
 export const INFO_ICON_PATHS: Record<InfoIconName, string> = {
   phone: '<rect x="8" y="2.8" width="8" height="18.4" rx="2"/><path d="M10.5 5.4h3"/><path d="M11 17.6h2"/>',
@@ -374,6 +375,7 @@ export const INFO_ICON_PATHS: Record<InfoIconName, string> = {
   // 보유시설(그리드) — 운동·유희·편익시설처럼 여러 항목을 한 줄로 묶어 보여줄 때.
   search: '<circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20.4 20.4"/>',
   locate: '<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.6v3.2"/><path d="M12 18.2v3.2"/><path d="M2.6 12h3.2"/><path d="M18.2 12h3.2"/>',
+  list: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4.6 6h.01"/><path d="M4.6 12h.01"/><path d="M4.6 18h.01"/>',
   facility: '<rect x="3.6" y="3.6" width="7.2" height="7.2" rx="1.2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="1.2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="1.2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="1.2"/>',
 };
 

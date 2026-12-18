@@ -532,7 +532,8 @@ export default function Page() {
           껍데기는 터치를 흘려보내고, 실제 조작이 필요한 자식만 받는다. */}
       <div
         ref={topStackRef}
-        className={`pointer-events-none absolute inset-x-3 top-3 ${
+        data-gm-map-top
+        className={`pointer-events-none absolute inset-x-0 top-0 ${
           searchSuggestOpen ? "z-[var(--z-search-suggest)]" : "z-[var(--z-mobile-topstack)]"
         }`}
       >
@@ -540,7 +541,7 @@ export default function Page() {
           {!mapUiHidden && (
           <motion.div
             key="topstack-content"
-            className="flex flex-col gap-2"
+            className="flex flex-col"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
@@ -554,28 +555,19 @@ export default function Page() {
                 열린다. target 없이 두면 iframe 안에서 다시 홈페이지를 여는 꼴이 되어 액자
                 속 액자처럼 보인다. _top 은 iframe 이 아닐 때는 그냥 현재 창 이동과 같다.
                 mounted 로 감싼 이유는 위 [모바일 홈 링크의 하이드레이션 문제] 참고. */}
-            {mounted && (
-              <a
-                href="https://magazinegreen.co.kr"
-                target="_top"
-                className="tp-caption pointer-events-auto inline-flex w-fit items-center gap-1.5 self-start bg-[var(--color-deep-blue)]/90 px-3 py-1 text-[var(--color-neon-yellow)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-              >
-                MAGAZINE GREEN
-              </a>
-            )}
             <div className="pointer-events-auto">
-              <TopBar onSubmit={runSearch} onSuggestOpenChange={setSearchSuggestOpen} />
+              <TopBar onSubmit={runSearch} onSuggestOpenChange={setSearchSuggestOpen} onOpenList={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")} />
             </div>
             {/* [검색 중엔 칩을 접어 둔다] 탐색 모드에서만 칩을 곧바로 펼쳐 보여주고, 검색·내
                 주변 모드에서는 작은 토글로 접어서 지도 볼 공간을 늘린다. 눌러서 펼치면 필터
                 기능은 그대로 다 쓸 수 있다 — 숨기는 건 기본 노출뿐이다. */}
-            <div className="pointer-events-auto flex items-start gap-2">
+            <div className="pointer-events-auto flex items-start">
               {!isBrowseMode && (
                 <button
                   onClick={() => setFiltersCollapsed((v) => !v)}
                   aria-expanded={!filtersCollapsed}
                   aria-label="필터 펼치기/접기"
-                  className="tp-caption flex flex-shrink-0 items-center gap-1 whitespace-nowrap bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
+                  className="flex h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap border-b border-r border-[#e2e5e3] bg-white px-3 text-[13px] font-semibold text-[var(--color-deep-blue)]"
                 >
                   필터{activeGroupLabel ? ` · ${activeGroupLabel}` : ""} {filtersCollapsed ? "▾" : "▴"}
                 </button>
@@ -594,13 +586,6 @@ export default function Page() {
       {/* [지도만 보기] 검색어·필터는 그대로 두고 상단 스택만 잠깐 걷어낸다. 스택이 사라지든
           말든 항상 같은 자리에 있어야 다시 켜는 길을 잃지 않는다 — topStackRef 바깥의
           독립된 버튼이라 mapUiHidden 이 꺼도 이 버튼만은 계속 보인다. */}
-      <button
-        onClick={() => setMapUiHidden((v) => !v)}
-        aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
-        className="pointer-events-auto absolute right-3 top-3 z-[var(--z-mobile-ui-toggle)] flex h-10 w-10 items-center justify-center bg-white text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-      >
-        {mapUiHidden ? "⌄" : "⌃"}
-      </button>
 
       {/* [재검색은 스택 밖에 띄운다] 예전에는 이 버튼이 상단 스택 안에 있어서, 뜰 때마다 스택이
           한 줄 길어지고 그만큼 지도가 좁아졌다. 홈 링크까지 들어와 스택이 더 길어졌으니 더욱
@@ -652,12 +637,19 @@ export default function Page() {
           // [두 버튼을 한 덩어리로] 예전엔 원형 버튼 두 개가 각자 그림자를 지고 따로 떠 있어
           // 지도 위에 얹힌 장치가 하나 더 있는 것처럼 보였다. 기능은 그대로 두고(따로따로
           // 누른다) 테두리 하나 안에 묶어 그림자 하나·경계 하나로 줄인다.
-          <div className="pointer-events-auto flex flex-col overflow-hidden shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]">
+          <div className="pointer-events-auto flex flex-col divide-y divide-[#e2e5e3] overflow-hidden border border-[#e2e5e3] bg-white text-[#111111] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.18)]">
+            <button
+              onClick={() => setMapUiHidden((v) => !v)}
+              aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
+              className="flex h-12 w-12 items-center justify-center text-lg"
+            >
+              {mapUiHidden ? "⌄" : "⌃"}
+            </button>
             <button
               onClick={handleNearby}
               disabled={locating}
               aria-label="내 주변에서 찾기"
-              className="flex h-12 w-12 items-center justify-center bg-white text-lg text-[var(--color-deep-blue)] disabled:opacity-50"
+              className="flex h-12 w-12 items-center justify-center disabled:opacity-50"
             >
               <InfoIcon name="pin" size={18} />
             </button>
@@ -666,7 +658,7 @@ export default function Page() {
               disabled={locating}
               aria-busy={locating}
               aria-label={locating ? "현재 위치 찾는 중" : "현재 위치"}
-              className="flex h-12 w-12 items-center justify-center border-t border-white/15 bg-[var(--color-deep-blue)] text-lg text-[var(--color-neon-yellow)]"
+              className="flex h-12 w-12 items-center justify-center"
             >
               {locating ? <LocatingSpinner /> : <InfoIcon name="locate" size={20} />}
             </button>
@@ -684,6 +676,12 @@ export default function Page() {
               {isFetchingResults ? "검색 중..." : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
             </span>
           </span>
+          {/* 지도를 직접 연 사람이 매거진그린으로 돌아갈 길. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
+          {mounted && (
+            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[11px] font-semibold text-[#5b6660]">
+              매거진그린 ↗
+            </a>
+          )}
         </div>
         <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} />
       </BottomSheet>
