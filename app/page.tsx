@@ -8,6 +8,7 @@ import TopBar from "@/components/TopBar";
 import FilterChips from "@/components/FilterChips";
 import BottomSheet from "@/components/BottomSheet";
 import PlaceList from "@/components/PlaceList";
+import PlaceCards from "@/components/PlaceCards";
 import PlaceDetailSheet from "@/components/PlaceDetailSheet";
 import Sidebar from "@/components/Sidebar";
 import { InfoIcon } from "@/lib/icons";
@@ -320,7 +321,7 @@ export default function Page() {
     setMovedCoords(null);
     setSubmittedTerm(term);
     setFocusTrigger((t) => t + 1);
-    setSheetSnap("half");
+    setSheetSnap("peek");
     if (term) addRecentSearch(term);
   }
 
@@ -339,7 +340,7 @@ export default function Page() {
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setNearbyCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
-        setSheetSnap("half");
+        setSheetSnap("peek");
       },
       (err) => {
         setLocating(false);
@@ -392,7 +393,7 @@ export default function Page() {
     setNearbyCoords(movedCoords);
     setMovedCoords(null);
     setFocusTrigger((t) => t + 1);
-    setSheetSnap("half");
+    setSheetSnap("peek");
   }, [movedCoords, setSheetSnap]);
 
   // [예측 프리패칭] 마커/리스트 항목을 탭한 순간 상세 패널이 열리기 전에 TanStack Query 캐시를 미리 채운다.
@@ -683,7 +684,11 @@ export default function Page() {
             </a>
           )}
         </div>
-        <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} />
+        {(selectedPlaceId ? "peek" : sheetSnap) === "peek" && hasSearched && !isLoading && places.length > 0 ? (
+          <PlaceCards places={places} onSelect={handleSelect} />
+        ) : (
+          <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} />
+        )}
       </BottomSheet>
 
       <PlaceDetailSheet place={selectedPlace} region={region} onClose={() => selectPlace(null)} />
