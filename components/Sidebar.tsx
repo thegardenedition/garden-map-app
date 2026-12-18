@@ -8,6 +8,7 @@ import FilterChips from "./FilterChips";
 import PlaceList from "./PlaceList";
 import DetailContent from "./DetailContent";
 import SearchSuggestDropdown from "./SearchSuggestDropdown";
+import { InfoIcon } from "@/lib/icons";
 
 // [데스크탑 레이아웃] 모바일의 플로팅 상단바+드래그 바텀시트 대신, 검색/필터/리스트가 항상
 // 한눈에 보이는 고정 사이드바를 쓴다. 화면 공간이 넉넉한 데스크탑에서 굳이 시트를 접었다 펴게
@@ -78,12 +79,12 @@ export default function Sidebar({
           <a
             href="https://magazinegreen.co.kr"
             target="_top"
-            className="tp-caption inline-flex items-center gap-1.5 rounded-2xl bg-white/10 px-3.5 py-1 text-white/80 transition hover:bg-white/20"
+            className="tp-caption inline-flex items-center gap-1.5 bg-white/10 px-3.5 py-1 text-white/80 transition hover:bg-white/20"
           >
             MAGAZINE GREEN
           </a>
-          <span className="tp-caption inline-flex items-center gap-1.5 rounded-2xl border-[1.5px] border-[var(--color-neon-yellow)] px-3.5 py-1 text-[var(--color-neon-yellow)]">
-            ✳ GARDEN MAP
+          <span className="tp-caption inline-flex items-center gap-1.5 border-[1.5px] border-[var(--color-neon-yellow)] px-3.5 py-1 text-[var(--color-neon-yellow)]">
+            GARDEN MAP
           </span>
         </div>
         <h1 className="tp-title mt-2.5">정원·조경 지도</h1>
@@ -93,11 +94,11 @@ export default function Sidebar({
       </div>
 
       <div className="flex-shrink-0 px-6">
-        <div className="relative flex items-center gap-1.5 rounded-2xl bg-white/10 p-2">
+        <div className="relative flex items-center gap-1.5 bg-white/10 p-2">
           <select
             value={storeRegion}
             onChange={(e) => setRegion(e.target.value as Region)}
-            className="min-h-[40px] flex-shrink-0 rounded-xl bg-white/10 px-3 text-[13px] font-bold text-white outline-none"
+            className="min-h-[40px] flex-shrink-0 bg-white/10 px-3 text-[13px] font-bold text-white outline-none"
             style={{ maxWidth: 82 }}
           >
             {REGION_LIST.map((r) => (
@@ -123,9 +124,9 @@ export default function Sidebar({
           <button
             onClick={() => onSubmit()}
             aria-label="검색"
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--color-neon-yellow)] text-lg text-[var(--color-deep-blue)]"
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[var(--color-neon-yellow)] text-lg text-[var(--color-deep-blue)]"
           >
-            ⌕
+            <InfoIcon name="search" size={20} />
           </button>
           {suggestOpen && (
             <SearchSuggestDropdown
@@ -139,9 +140,9 @@ export default function Sidebar({
         <button
           onClick={onNearby}
           disabled={locating}
-          className="tp-caption mt-2 w-full rounded-xl border-[1.5px] border-[var(--color-neon-yellow)] py-2.5 text-[var(--color-neon-yellow)] disabled:opacity-50"
+          className="tp-caption mt-2 w-full border-[1.5px] border-[var(--color-neon-yellow)] py-2.5 text-[var(--color-neon-yellow)] disabled:opacity-50"
         >
-          📍 내 주변에서 찾기
+          <InfoIcon name="pin" size={18} /> 내 주변에서 찾기
         </button>
       </div>
 
@@ -154,7 +155,7 @@ export default function Sidebar({
         {onExitMode && (
           <button
             onClick={onExitMode}
-            className="tp-caption flex-shrink-0 rounded-full border border-white/25 px-2.5 py-1 text-[11px] text-white/70"
+            className="tp-caption flex-shrink-0 border border-white/25 px-2.5 py-1 text-[11px] text-white/70"
           >
             지도 탐색으로 ✕
           </button>
@@ -164,7 +165,7 @@ export default function Sidebar({
         {isFetching ? "검색 중..." : hasSearched ? `${places.length}곳 표시 중${activeGroupLabel ? ` (${activeGroupLabel})` : ""}` : ""}
       </div>
 
-      <div className="mt-1.5 flex flex-1 flex-col overflow-hidden rounded-t-[20px] bg-white text-[#0A0A23]">
+      <div className="mt-1.5 flex flex-1 flex-col overflow-hidden bg-white text-[#111111]">
         {selectedPlace ? (
           <div className="flex-1 overflow-y-auto px-5 pt-5 pb-6">
             <button

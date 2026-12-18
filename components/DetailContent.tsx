@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, GROUP_COLOR, InfoIcon } from "@/lib/icons";
+import { CategoryIcon, naturalPinColor, InfoIcon } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import ShareButton from "./ShareButton";
@@ -47,9 +47,9 @@ function InfoRow({
   href?: string | null;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 border-b border-[#F5F6FF] py-[7px] text-[12.5px] last:border-b-0">
-      <span className="flex w-4 flex-shrink-0 items-center justify-center pt-[1px] text-[#9AA0C4]">{icon}</span>
-      <span className="w-16 flex-shrink-0 font-bold text-[#9AA0C4]">{label}</span>
+    <div className="flex min-w-0 items-start gap-2.5 border-b border-[#f4f6f4] py-[7px] text-[12.5px] last:border-b-0">
+      <span className="flex w-4 flex-shrink-0 items-center justify-center pt-[1px] text-[#8f9993]">{icon}</span>
+      <span className="w-16 flex-shrink-0 font-bold text-[#8f9993]">{label}</span>
       {href ? (
         <a
           href={href}
@@ -60,7 +60,7 @@ function InfoRow({
           {value}
         </a>
       ) : (
-        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[#C2C6DE]" : "text-[#3A3A55]"}`}>{value || "정보없음"}</span>
+        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[#c5ccc7]" : "text-[#3a3f3b]"}`}>{value || "정보없음"}</span>
       )}
     </div>
   );
@@ -116,17 +116,17 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
   return (
     <div>
-      <span className="tp-caption mb-2 inline-flex items-center gap-1.5 rounded-lg bg-[rgba(6,16,125,0.08)] px-3 py-1 text-[var(--color-deep-blue)]">
+      <span className="tp-caption mb-2 inline-flex items-center gap-1.5 bg-[rgba(18,53,36,0.08)] px-3 py-1 text-[var(--color-deep-blue)]">
         <CategoryIcon
           group={place.categoryDepth1}
           sub={place.categoryDepth2}
           size={14}
-          color={GROUP_COLOR[place.categoryDepth1]}
+          color={naturalPinColor(place.categoryDepth1, place.categoryDepth2)}
         />
         {place.categoryDepth2 && subDef?.label}
       </span>
-      <h3 className="tp-title mb-1 break-words text-[#0A0A23]">{place.placeName}</h3>
-      <p className="tp-body mb-2.5 break-words text-[#5A5A78]">{place.address}</p>
+      <h3 className="tp-title mb-1 break-words text-[#111111]">{place.placeName}</h3>
+      <p className="tp-body mb-2.5 break-words text-[#5b6660]">{place.address}</p>
 
       {place.source === "registry" ? (
         /* [대장 출처] 한국수목원정원관리원이 직접 관리하는 값이라 외부에 다시 물어볼 필요가 없다.
@@ -189,7 +189,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
               src={place.photoUrl}
               alt={place.placeName}
               loading="lazy"
-              className="mb-2.5 h-40 w-full rounded-xl object-cover"
+              className="mb-2.5 h-40 w-full object-cover"
               onError={(e) => {
                 e.currentTarget.style.display = "none";
               }}
@@ -201,7 +201,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       ) : (
         <div>
           {place.description && (
-            <p className="mb-2 text-[12.5px] leading-relaxed text-[#5A5A78]">{place.description}</p>
+            <p className="mb-2 text-[12.5px] leading-relaxed text-[#5b6660]">{place.description}</p>
           )}
           <InfoRow icon={<InfoIcon name="phone" />} label="전화" value={place.contact} muted={!place.contact} />
           <InfoRow
@@ -231,7 +231,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
       <div className="mt-3.5 flex flex-wrap gap-2">
         <a
-          className="tp-caption rounded-2xl border-[1.5px] border-[var(--color-deep-blue)] bg-[var(--color-deep-blue)] px-4 py-2.5 text-white"
+          className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] bg-[var(--color-deep-blue)] px-4 py-2.5 text-white"
           href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
           target="_blank"
           rel="noopener noreferrer"
@@ -240,7 +240,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         </a>
         {(place.homepageDirect || naverHomepage.data) && (
           <a
-            className="tp-caption rounded-2xl border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
+            className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
             href={place.homepageDirect || naverHomepage.data!}
             target="_blank"
             rel="noopener noreferrer"
@@ -255,7 +255,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             네이버 단독 결과는 이 값이 없어 버튼 자체가 안 뜬다. */}
         {place.homepage && (
           <a
-            className="tp-caption rounded-2xl border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
+            className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
             href={place.homepage}
             target="_blank"
             rel="noopener noreferrer"
@@ -280,7 +280,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => setLeadModalOpen(true)}
-          className="tp-cta sticky bottom-0 mt-5 w-full rounded-2xl bg-[var(--color-neon-yellow)] py-3.5 text-[var(--color-deep-blue)]"
+          className="tp-cta sticky bottom-0 mt-5 w-full bg-[var(--color-deep-blue)] py-3.5 text-white"
         >
           믿을 수 있는 정원전문가 찾기
         </motion.button>
@@ -290,7 +290,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
           href="https://chgreen.co.kr/gardend/gd_list.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="tp-cta sticky bottom-0 mt-5 block w-full rounded-2xl bg-[var(--color-neon-yellow)] py-3.5 text-center text-[var(--color-deep-blue)]"
+          className="tp-cta sticky bottom-0 mt-5 block w-full bg-[var(--color-deep-blue)] py-3.5 text-center text-white"
         >
           나만의 정원전문가 찾기 ↗
         </motion.a>

@@ -16,14 +16,23 @@
   font-weight: 45 920;
   font-display: swap;
 }
+/* 제목 글꼴(라인 시드, OFL) — 시제품 v7.3 「다」안, 대표 12-16 결정. 업체 이름·큰 제목에만 쓴다. */
+@font-face {
+  font-family: 'LINE Seed KR';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_11-01@1.0/LINESeedKR-Bd.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
   /* [Color System] Magazine Green High-Contrast: 딥 블루 & 네온 옐로우 */
-  --color-deep-blue: #06107D;
-  --color-secondary-blur: #2734A5;
-  --color-neon-yellow: #E1FC48;
+  /* [2단계 리뉴얼 12-18] 이름은 그대로 두고 값만 브랜드로 바꿨다 — deep-blue=브랜드 초록,
+     neon-yellow=초록 위 강조(흰색). 라임·남색은 더 이상 쓰지 않는다. */
+  --color-deep-blue: #123524;
+  --color-secondary-blur: #0c2619;
+  --color-neon-yellow: #FFFFFF;
   --color-white: #FFFFFF;
-  --color-muted: #A9B0E8;
+  --color-muted: #A9BCB1;
   --color-danger: #FF6B6B;
 
   /*
@@ -89,8 +98,9 @@ html, body {
 
 /* [마이크로 타이포그래피] 시각적 위계 유틸리티 — 스펙의 자간/행간 표를 그대로 클래스로 고정 */
 .tp-title {
+  font-family: 'LINE Seed KR', var(--font-sans);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.3;
 }

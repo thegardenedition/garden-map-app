@@ -49,7 +49,7 @@ export default function PlaceDetailSheet({
           />
           <motion.div
             key="sheet"
-            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col rounded-t-[20px] bg-white shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.12)]"
+            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col bg-white shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.12)]"
             initial={{ y: "105%" }}
             animate={{ y: 0 }}
             exit={{ y: "105%" }}
@@ -68,12 +68,12 @@ export default function PlaceDetailSheet({
                 style={{ touchAction: "none", minHeight: 44 }}
                 onPointerDown={(e) => dragControls.start(e)}
               >
-                <div className="h-[5px] w-9 cursor-grab rounded-full bg-[#DADDEF] active:cursor-grabbing" />
+                <div className="h-[5px] w-9 cursor-grab bg-[#e2e5e3] active:cursor-grabbing" />
               </div>
               <button
                 onClick={onClose}
                 aria-label="닫기"
-                className="absolute right-3.5 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF0FF] text-[13px] text-[var(--color-deep-blue)]"
+                className="absolute right-3.5 top-1 flex h-7 w-7 items-center justify-center bg-[#eef2ef] text-[13px] text-[var(--color-deep-blue)]"
               >
                 ✕
               </button>

@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { CategoryIcon, GROUP_COLOR } from "@/lib/icons";
+import { CategoryIcon, naturalPinColor } from "@/lib/icons";
 import EmptyState from "./EmptyState";
 
 // [리스트 가상화] 뷰포트에 보이는 행만 렌더링해 결과가 수백~수천 건이어도 DOM 노드 수를 상수로 유지한다.
@@ -45,7 +45,7 @@ export default function PlaceList({
               group={place.categoryDepth1}
               sub={place.categoryDepth2}
               size={12}
-              color={GROUP_COLOR[place.categoryDepth1]}
+              color={naturalPinColor(place.categoryDepth1, place.categoryDepth2)}
             />
           );
           return (
@@ -60,21 +60,21 @@ export default function PlaceList({
                 height: row.size,
                 transform: `translateY(${row.start}px)`,
               }}
-              className="flex flex-col items-start justify-center border-b border-[#F0F1FC] px-[18px] text-left transition-colors duration-150 active:bg-[#F5F6FF]"
+              className="flex flex-col items-start justify-center border-b border-[#eef0ee] px-[18px] text-left transition-colors duration-150 active:bg-[#f4f6f4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="tp-caption inline-flex items-center gap-1 rounded-lg bg-[rgba(6,16,125,0.08)] px-2 py-0.5 text-[9px] text-[var(--color-deep-blue)]">
+                <span className="tp-caption inline-flex items-center gap-1 bg-[rgba(18,53,36,0.08)] px-2 py-0.5 text-[9px] text-[var(--color-deep-blue)]">
                   {icon}
                   {subLabel?.label ?? ""}
                 </span>
                 {place.distanceM != null && (
-                  <span className="tp-caption rounded-lg bg-[rgba(11,138,90,0.1)] px-2 py-0.5 text-[9px] text-[#0B8A5A]">
+                  <span className="tp-caption bg-[rgba(11,138,90,0.1)] px-2 py-0.5 text-[9px] text-[#0B8A5A]">
                     {formatDistance(place.distanceM)}
                   </span>
                 )}
               </div>
-              <div className="tp-body font-extrabold text-[#0A0A23]">{place.placeName}</div>
-              <div className="text-[11.5px] text-[#7A7FA6]">{place.address}</div>
+              <div className="tp-body font-extrabold text-[#111111]">{place.placeName}</div>
+              <div className="text-[11.5px] text-[#7a847e]">{place.address}</div>
             </button>
           );
         })}

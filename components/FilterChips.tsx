@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GROUP_LABEL, SUB_DEFS, type GroupId } from "@/lib/types";
-import { CategoryIcon, GROUP_COLOR } from "@/lib/icons";
+import { CategoryIcon, naturalPinColor } from "@/lib/icons";
 import { useGardenMapStore } from "@/lib/store";
 
 const GROUP_ORDER: GroupId[] = ["company", "material", "park"];
 
 /*
  * [필터 바를 다시 짠 이유]
- *  1. 세부 카테고리 칩이 모바일에서 보이지 않았다. 배경이 bg-white/10 이라 딥블루(#06107D) 바
+ *  1. 세부 카테고리 칩이 모바일에서 보이지 않았다. 배경이 bg-white/10 이라 딥블루(#123524) 바
  *     위에서는 사실상 투명이었다. 알파값을 올리는 대신, 세부 칩은 한 단계 밝은 패널 안에 넣고
  *     칩 자체는 불투명한 딥블루로 칠했다 — 배경이 무엇이든 대비가 보장된다.
  *  2. flex-wrap 때문에 칩이 2~3줄로 접혀서 필터를 누를 때마다 바 높이가 변하고 지도가 들썩였다.
@@ -43,17 +43,17 @@ function GroupChip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className="tp-caption relative flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
+      className="tp-caption relative flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
     >
       {active && (
         <motion.div
           layoutId="groupChipHighlight"
-          className="absolute inset-0 rounded-full bg-[var(--color-neon-yellow)]"
+          className="absolute inset-0 bg-[var(--color-deep-blue)]"
           transition={CHIP_HIGHLIGHT_TRANSITION}
         />
       )}
-      <span className="relative z-10 flex items-center gap-1.5">
-        {group && <CategoryIcon group={group} size={14} color={GROUP_COLOR[group]} />}
+      <span className={`relative z-10 flex items-center gap-1.5 transition-colors duration-200 ${active ? "text-white" : ""}`}>
+        {group && <CategoryIcon group={group} size={14} color={active ? "#fff" : naturalPinColor(group)} />}
         {children}
       </span>
     </button>
@@ -78,14 +78,14 @@ function SubChip({
       onClick={onClick}
       aria-pressed={active}
       className={[
-        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[11.5px] font-semibold",
+        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[11.5px] font-semibold",
         active ? "" : "ring-1 ring-inset ring-white/25",
       ].join(" ")}
     >
       {active && (
         <motion.div
           layoutId="subChipHighlight"
-          className="absolute inset-0 rounded-full bg-[var(--color-neon-yellow)]"
+          className="absolute inset-0 bg-[var(--color-neon-yellow)]"
           transition={CHIP_HIGHLIGHT_TRANSITION}
         />
       )}
@@ -94,7 +94,7 @@ function SubChip({
           active ? "text-[var(--color-deep-blue)]" : "text-white"
         }`}
       >
-        {sub && <CategoryIcon group={group} sub={sub} size={13} color={active ? GROUP_COLOR[group] : undefined} />}
+        {sub && <CategoryIcon group={group} sub={sub} size={13} color={active ? naturalPinColor(group) : undefined} />}
         {children}
       </span>
     </button>
@@ -208,7 +208,7 @@ export default function FilterChips({
             onClick={onReset}
             aria-label="검색 조건 초기화"
             title="초기화"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
+            className="flex h-9 w-9 flex-shrink-0 items-center justify-center border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
           >
             ↺
           </button>
@@ -224,7 +224,7 @@ export default function FilterChips({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="no-scrollbar absolute left-0 right-0 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto rounded-2xl bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
+              className="no-scrollbar absolute left-0 right-0 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
             >
               {subChips}
             </motion.div>
@@ -232,7 +232,7 @@ export default function FilterChips({
         </AnimatePresence>
       ) : (
         activeGroup && (
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-[var(--color-secondary-blur)] p-1.5">
+          <div className="no-scrollbar flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5">
             {subChips}
           </div>
         )
