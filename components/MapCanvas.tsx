@@ -24,6 +24,7 @@ declare global {
   interface Window {
     naver: any;
     navermap_authFailure?: () => void;
+    gmNaverReady?: () => void;
   }
 }
 
@@ -44,7 +45,7 @@ const SELECTED_PIN_SHEET_VH = 0.3;
 const TIER_MID_ZOOM = 13;
 const TIER_NEAR_ZOOM = 15;
 // 이 픽셀 안에 들어온 핀은 한 묶음이 된다. 가까울수록 좁게 — 가까이에서는 핀이 다 보여야 한다.
-const GROUP_RADIUS_PX = { far: 64, mid: 30, near: 22 } as const;
+const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
 const PIN_W_SELECTED = 40;
 const BRAND = "#123524";
@@ -92,8 +93,12 @@ function pinHtml(place: Place, width: number, opts: { label: boolean; selected: 
   );
 }
 
+const PIN_HALF = 13;
+// 개수가 많아도 56px 에서 멈춘다 — 휴대폰에서 원 하나가 화면을 덮지 않게.
+const clusterSize = (count: number) => Math.min(56, 30 + Math.round(6 * Math.sqrt(count)));
+
 function clusterHtml(count: number): { html: string; hit: number } {
-  const size = 30 + Math.round(6 * Math.sqrt(count));
+  const size = clusterSize(count);
   const hit = Math.max(44, size); // 보이는 원보다 누르는 영역을 넉넉히(44px 이상)
   return {
     html: `<div class="gm-cl-hit" style="width:${hit}px;height:${hit}px"><div class="gm-cl" style="width:${size}px;height:${size}px">${count}</div></div>`,
@@ -114,6 +119,23 @@ export function groupPins<T>(points: { item: T; x: number; y: number }[], radius
     const g = groups.find((g) => Math.abs(g.x - p.x) < radius && Math.abs(g.y - p.y) < radius);
     if (g) g.members.push(p.item);
     else groups.push({ x: p.x, y: p.y, members: [p.item] });
+  }
+  // 숫자 원은 개수만큼 커지므로, 원이 이웃(원이나 핀)과 닿으면 큰 쪽으로 합친다. 더 닿는 게 없을 때까지.
+  const half = (g: PinGroup<T>) => (g.members.length > 1 ? clusterSize(g.members.length) / 2 : PIN_HALF);
+  for (let merged = true; merged; ) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++) {
+      for (let j = i + 1; j < groups.length && !merged; j++) {
+        const a = groups[i];
+        const b = groups[j];
+        if (a.members.length + b.members.length < 3) continue; // 핀 둘은 처음 묶음에서 이미 걸렀다
+        if (Math.hypot(a.x - b.x, a.y - b.y) >= half(a) + half(b) + 2) continue;
+        const [big, small] = a.members.length >= b.members.length ? [a, b] : [b, a];
+        big.members.push(...small.members);
+        groups.splice(groups.indexOf(small), 1);
+        merged = true;
+      }
+    }
   }
   return groups;
 }
@@ -168,7 +190,8 @@ export default function MapCanvas({
   const onPrefetchPlaceRef = useRef(onPrefetchPlace);
   const lastAnimatedSelectionRef = useRef<string | null>(null);
   const appliedUrlFocusRef = useRef<string | null>(null);
-  const [sdkReady, setSdkReady] = useState(false);
+  // 이미 받아 둔 스크립트(페이지 안 이동)면 처음부터 준비된 것으로 본다.
+  const [sdkReady, setSdkReady] = useState(() => typeof window !== "undefined" && Boolean(window.naver?.maps?.jsContentLoaded));
   const [mapReady, setMapReady] = useState(false);
   const [authFailed, setAuthFailed] = useState(false);
   // 지도가 멈출 때마다(idle) 올려서 핀 묶음을 다시 계산하게 한다.
@@ -191,8 +214,9 @@ export default function MapCanvas({
   }, []);
 
   useEffect(() => {
-    // next/script 의 onReady 는 이미 받아 둔 스크립트에도 다시 불리므로 여기서는 인증 실패만 잡는다.
     window.navermap_authFailure = () => setAuthFailed(true);
+    // maps.js 가 로드돼도 gl 하위 모듈은 그 뒤에 따로 받는다. 다 받은 뒤 부르는 callback 을 기다린다.
+    window.gmNaverReady = () => setSdkReady(true);
   }, []);
 
   // 데스크톱(마우스): 그냥 스크롤은 페이지 몫이라 지도는 Ctrl+스크롤·확대 단추로만 확대한다.
@@ -302,10 +326,8 @@ export default function MapCanvas({
     for (const g of groups) {
       if (g.members.length > 1) {
         const n = g.members.length;
-        const pos = new N.LatLng(
-          g.members.reduce((s, p) => s + p.coordinates[1], 0) / n,
-          g.members.reduce((s, p) => s + p.coordinates[0], 0) / n
-        );
+        // 평균 위치가 아니라 기준점에 그린다 — 평균은 이웃 쪽으로 쏠려 원끼리 겹친다.
+        const pos = new N.LatLng(g.members[0].coordinates[1], g.members[0].coordinates[0]);
         const c = clusterHtml(n);
         want.set(`g:${g.members[0].placeId}:${n}`, {
           html: c.html,
@@ -503,9 +525,8 @@ export default function MapCanvas({
     <>
       {CLIENT_ID ? (
         <Script
-          src={`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(CLIENT_ID)}&submodules=gl`}
+          src={`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(CLIENT_ID)}&submodules=gl&callback=gmNaverReady`}
           strategy="afterInteractive"
-          onReady={() => setSdkReady(true)}
         />
       ) : null}
       <div ref={mapDivRef} className="absolute inset-0 h-full w-full" style={{ touchAction: "none", background: "#eef1ee" }} />
