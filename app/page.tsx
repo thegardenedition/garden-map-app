@@ -197,6 +197,8 @@ export default function Page() {
   const isNearbyMode = Boolean(nearbyCoords) && !submittedTerm;
   const isSearchMode = submittedTerm.length > 0;
   const isBrowseMode = !isNearbyMode && !isSearchMode;
+  // 아래 카드(가로 넘기기)가 떠 있는가, 그리고 지금 보고 있는 카드의 곳.
+  const [cardPlaceId, setCardPlaceId] = useState<string | null>(null);
 
   /*
    * [탐색 모드에서는 재검색 버튼을 숨긴다]
@@ -278,6 +280,7 @@ export default function Page() {
   // 이제 지도를 보고 있는 것만으로도 데이터가 흐르므로(탐색 모드) 항상 "조회한 상태"다.
   // "검색어를 입력해주세요" 빈 화면은 더 이상 기본값이 아니다.
   const hasSearched = isNearbyMode || isSearchMode || isBrowseMode;
+  const cardsShown = !isDesktop && (selectedPlaceId ? "peek" : sheetSnap) === "peek" && hasSearched && !isLoading && places.length > 0;
   const canReset = isNearbyMode || isSearchMode || Boolean(activeGroup) || searchTerm.length > 0;
 
   // [초기화] 스토어에 reset()이 있었지만 어떤 컴포넌트도 호출하지 않는 죽은 코드였다. 그래서
@@ -448,6 +451,8 @@ export default function Page() {
     <MapCanvas
       places={places}
       selectedPlaceId={selectedPlaceId}
+      previewPlaceId={cardsShown ? cardPlaceId : null}
+      previewPan={!isBrowseMode}
       onSelectPlace={selectPlace}
       onPrefetchPlace={onPrefetchPlace}
       focusTrigger={focusTrigger}
@@ -684,8 +689,8 @@ export default function Page() {
             </a>
           )}
         </div>
-        {(selectedPlaceId ? "peek" : sheetSnap) === "peek" && hasSearched && !isLoading && places.length > 0 ? (
-          <PlaceCards places={places} onSelect={handleSelect} />
+        {cardsShown ? (
+          <PlaceCards places={places} onSelect={handleSelect} onActiveChange={setCardPlaceId} />
         ) : (
           <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} />
         )}

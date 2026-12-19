@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
 import { CategoryIcon, InfoIcon, naturalPinColor } from "@/lib/icons";
@@ -9,10 +10,35 @@ import { kakaoDirLink } from "@/lib/api";
 const MAX_CARDS = 40;
 
 // 시제품 v7.3 아래 카드 — 모바일 목록 시트가 가장 낮을(peek) 때 세로 목록 대신 옆으로 넘겨 본다.
-export default function PlaceCards({ places, onSelect }: { places: Place[]; onSelect: (place: Place) => void }) {
+export default function PlaceCards({
+  places,
+  onSelect,
+  onActiveChange,
+}: {
+  places: Place[];
+  onSelect: (place: Place) => void;
+  onActiveChange?: (placeId: string) => void; // 넘길 때마다 지금 카드의 곳 — 지도 핀을 띄운다
+}) {
   const shown = places.slice(0, MAX_CARDS);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const lastRef = useRef<string | null>(null);
+  const report = () => {
+    const el = scrollerRef.current;
+    const card = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card || !shown.length) return;
+    const i = Math.min(Math.max(Math.round(el.scrollLeft / (card.offsetWidth + 8)), 0), shown.length - 1); // 8 = gap-2
+    const id = shown[i].placeId;
+    if (id !== lastRef.current) {
+      lastRef.current = id;
+      onActiveChange?.(id);
+    }
+  };
+  useEffect(() => {
+    lastRef.current = null;
+    report();
+  }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-3" style={{ scrollPaddingInline: 16 }}>
+    <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-3" style={{ scrollPaddingInline: 16 }}>
       {shown.map((place, i) => {
         const color = naturalPinColor(place.categoryDepth1, place.categoryDepth2);
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;

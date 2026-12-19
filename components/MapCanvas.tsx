@@ -147,6 +147,8 @@ export interface MapCanvasHandle {
 export default function MapCanvas({
   places,
   selectedPlaceId,
+  previewPlaceId = null,
+  previewPan = false,
   onSelectPlace,
   onPrefetchPlace,
   focusTrigger,
@@ -161,6 +163,8 @@ export default function MapCanvas({
 }: {
   places: Place[];
   selectedPlaceId: string | null;
+  previewPlaceId?: string | null; // 아래 카드에서 지금 보고 있는 곳 — 고른 핀과 같은 모양으로 띄운다
+  previewPan?: boolean; // 핀이 위 막대·아래 시트에 가려 있으면 지도를 살짝 민다(탐색 모드는 끈다: 밀면 목록이 다시 불려 카드가 바뀐다)
   onSelectPlace: (id: string) => void;
   onPrefetchPlace?: (place: Place) => void;
   focusTrigger: number; // 값이 바뀔 때마다 이동(검색 완료 또는 위치 확인 신호)
@@ -177,6 +181,7 @@ export default function MapCanvas({
   const mapRef = useRef<any>(null);
   const markersRef = useRef<Map<string, any>>(new Map());
   const selectedMarkerRef = useRef<any>(null);
+  const previewMarkerRef = useRef<any>(null);
   const projectMarkersRef = useRef<any[]>([]);
   const userMarkerRef = useRef<any>(null);
   const accuracyCircleRef = useRef<any>(null);
@@ -296,7 +301,7 @@ export default function MapCanvas({
       N.Event.removeListener(listeners);
       markers.forEach((m) => m.setMap(null));
       markers.clear();
-      for (const r of [selectedMarkerRef, userMarkerRef, accuracyCircleRef, searchCircleRef]) {
+      for (const r of [selectedMarkerRef, previewMarkerRef, userMarkerRef, accuracyCircleRef, searchCircleRef]) {
         r.current?.setMap(null);
         r.current = null;
       }
@@ -526,6 +531,41 @@ export default function MapCanvas({
     }
     map.morph(target, Math.max(targetZoom, map.getZoom()), { duration: prefersReducedMotion() ? 0 : 500 });
   }, [selectedPlaceId, places]);
+
+  // 카드 넘기기: 지금 카드의 곳을 고른 핀 모양으로 띄운다. 가려 있으면(previewPan) 확대는 그대로 두고 띠 가운데로 민다.
+  useEffect(() => {
+    const N = window.naver?.maps;
+    const map = mapRef.current;
+    previewMarkerRef.current?.setMap(null);
+    previewMarkerRef.current = null;
+    if (!N || !map || !previewPlaceId || selectedPlaceId) return;
+    const place = places.find((p) => p.placeId === previewPlaceId);
+    if (!place) return;
+    const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
+    const h = Math.round((PIN_W_SELECTED * 46) / 36);
+    previewMarkerRef.current = new N.Marker({
+      map,
+      position: pos,
+      icon: { content: pinHtml(place, PIN_W_SELECTED, { label: true, selected: true }), anchor: new N.Point(PIN_W_SELECTED / 2, Math.round(h * RHYTHM_TIP_RATIO)) },
+      zIndex: 100,
+      clickable: false,
+    });
+    const mapDiv = mapDivRef.current;
+    const b = map.getBounds();
+    if (!previewPan || !mapDiv || !b) return;
+    const mapRect = mapDiv.getBoundingClientRect();
+    const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
+    const sheetEl = document.querySelector<HTMLElement>("[data-gm-sheet]");
+    const topPx = topEl ? Math.max(topEl.getBoundingClientRect().bottom - mapRect.top, 0) : 0;
+    const bottomPx = sheetEl ? Math.min(sheetEl.getBoundingClientRect().top - mapRect.top, mapDiv.clientHeight) : mapDiv.clientHeight;
+    const proj = map.getProjection();
+    const nw = proj.fromCoordToOffset(new N.LatLng(b.getNE().lat(), b.getSW().lng()));
+    const tip = proj.fromCoordToOffset(pos);
+    const x = tip.x - nw.x;
+    const y = tip.y - nw.y;
+    if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 8) return;
+    map.panBy(new N.Point(x - mapDiv.clientWidth / 2, y - (topPx + bottomPx + h) / 2));
+  }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady]);
 
   return (
     <>
