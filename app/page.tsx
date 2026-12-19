@@ -9,7 +9,6 @@ import FilterChips from "@/components/FilterChips";
 import BottomSheet from "@/components/BottomSheet";
 import PlaceList from "@/components/PlaceList";
 import PlaceCards from "@/components/PlaceCards";
-import MapProviderNotice from "@/components/MapProviderNotice";
 import PlaceDetailSheet from "@/components/PlaceDetailSheet";
 import Sidebar from "@/components/Sidebar";
 import { InfoIcon } from "@/lib/icons";
@@ -684,9 +683,6 @@ export default function Page() {
               매거진그린 ↗
             </a>
           )}
-        </div>
-        <div className="flex-shrink-0 px-[18px] pb-1.5">
-          <MapProviderNotice />
         </div>
         {(selectedPlaceId ? "peek" : sheetSnap) === "peek" && hasSearched && !isLoading && places.length > 0 ? (
           <PlaceCards places={places} onSelect={handleSelect} />

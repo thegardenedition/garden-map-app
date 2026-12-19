@@ -9,7 +9,6 @@ import PlaceList from "./PlaceList";
 import DetailContent from "./DetailContent";
 import SearchSuggestDropdown from "./SearchSuggestDropdown";
 import { InfoIcon } from "@/lib/icons";
-import MapProviderNotice from "./MapProviderNotice";
 
 // [데스크탑 레이아웃] 모바일의 플로팅 상단바+드래그 바텀시트 대신, 검색/필터/리스트가 항상
 // 한눈에 보이는 고정 사이드바를 쓴다. 화면 공간이 넉넉한 데스크탑에서 굳이 시트를 접었다 펴게
@@ -180,9 +179,6 @@ export default function Sidebar({
         ) : (
           <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} />
         )}
-      </div>
-      <div className="flex-shrink-0 px-6 py-2.5">
-        <MapProviderNotice dark />
       </div>
     </div>
   );
