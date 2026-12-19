@@ -179,6 +179,7 @@ interface BizV2Query {
   /** 지도 화면 영역 검색. [minLng, minLat, maxLng, maxLat] */
   bbox?: Bbox;
   limit?: number;
+  offset?: number;
 }
 
 /** [minLng, minLat, maxLng, maxLat] */
@@ -190,6 +191,11 @@ export type Bbox = [number, number, number, number];
 // 통째로 빠졌다(경기도조차 928건 중 92건만). 이제 서버가 지역순으로 안정 정렬하고
 // total 을 함께 돌려주며, 반경/이름 검색도 서버에서 처리한다.
 async function fetchBizV2(query: BizV2Query): Promise<Place[]> {
+  return (await fetchBizV2Page(query)).places;
+}
+
+// rawCount = 서버가 돌려준 행 수(좌표 없는 행을 거르기 전). 쪽 넘김을 멈출 때 이 값을 본다.
+async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; rawCount: number }> {
   const params = new URLSearchParams();
   if (query.region) params.set("region", query.region);
   if (query.group) params.set("group", query.group);
@@ -198,11 +204,12 @@ async function fetchBizV2(query: BizV2Query): Promise<Place[]> {
   if (query.near) params.set("near", `${query.near.lat},${query.near.lng},${query.near.radiusKm}`);
   if (query.bbox) params.set("bbox", query.bbox.join(","));
   params.set("limit", String(query.limit ?? 500));
+  if (query.offset) params.set("offset", String(query.offset));
 
   const res = await fetchWithRetry(`${WORKER_BASE}/bizdb-v2?${params}`);
   const data = await res.json();
   const rows: BizV2Row[] = data?.results ?? [];
-  return rows
+  const places: Place[] = rows
     .filter((r) => parseFloat(String(r.lat)) && parseFloat(String(r.lng)))
     .map((r) => ({
       placeId: `v2-${r.id}`,
@@ -218,6 +225,7 @@ async function fetchBizV2(query: BizV2Query): Promise<Place[]> {
       distanceM: typeof r.distance_m === "number" ? r.distance_m : null,
       businessCategory: r.category_path || null,
     }));
+  return { places, rawCount: rows.length };
 }
 
 interface CustomPinRow {
@@ -834,21 +842,65 @@ export async function searchNearbyAdaptive(
   return { places: last, radiusM: NEARBY_STEPS_M[NEARBY_STEPS_M.length - 1] };
 }
 
+/*
+ * [내 위치 좌표는 서버로 보내지 않는다 — 위치정보법, 대표 12-19 결정]
+ *
+ * 예전에는 휴대폰 GPS 좌표를 /bizdb-v2?near=위도,경도 로 그대로 워커에 보냈다. 회사가 이용자의
+ * 위치를 받는 순간 위치기반서비스(신고·위치 약관·동의 대상)가 된다. 그래서 이제 서버에는
+ * "위치를 감싼 넓은 고정 격자 칸"(약 11km 단위로 잘린 사각형)만 bbox 로 묻고, 거리 계산·반경
+ * 필터·정렬은 전부 브라우저 안에서 한다. 칸 경계는 누구에게나 같은 값이라 서버는 그 안의 어디인지
+ * 알 수 없고, 같은 칸 요청이 엣지 캐시에 그대로 걸린다.
+ */
+const NEARBY_GRID_LAT = 0.1; // 약 11km
+const NEARBY_GRID_LNG = 0.125; // 위도 37도 부근 약 11km
+
+export function coarseNearbyBbox(lat: number, lng: number, radiusM: number): Bbox {
+  const dLat = radiusM / 111320;
+  const dLng = radiusM / (111320 * Math.cos((lat * Math.PI) / 180));
+  const down = (v: number, step: number) => +(Math.floor(v / step) * step).toFixed(4);
+  const up = (v: number, step: number) => +(Math.ceil(v / step) * step).toFixed(4);
+  return [
+    down(lng - dLng, NEARBY_GRID_LNG),
+    down(lat - dLat, NEARBY_GRID_LAT),
+    up(lng + dLng, NEARBY_GRID_LNG),
+    up(lat + dLat, NEARBY_GRID_LAT),
+  ];
+}
+
+// 칸 안의 행을 쪽 단위로 끝까지 받는다(서버 bbox 조회는 이름순 LIMIT 이라 한 쪽만 받으면 가까운 곳이 잘린다).
+// shortcut: 한 그룹 최대 10,000행까지만, 칸 하나에 그보다 많아지면 상한을 올린다.
+async function fetchBizV2AllInBbox(bbox: Bbox, group: GroupId): Promise<Place[]> {
+  const PAGE = 1000;
+  const out: Place[] = [];
+  for (let page = 0; page < 10; page++) {
+    const { places, rawCount } = await fetchBizV2Page({ bbox, group, limit: PAGE, offset: page * PAGE });
+    out.push(...places);
+    if (rawCount < PAGE) break;
+  }
+  return out;
+}
+
 export async function searchNearby(
   lat: number,
   lng: number,
   radiusM = 5000,
   group: GroupId | null = null
 ): Promise<Place[]> {
-  const near = { lat, lng, radiusKm: radiusM / 1000 };
+  const bbox = coarseNearbyBbox(lat, lng, radiusM);
+  // 예전 서버 반경 조회와 같게: 그룹마다 가까운 순 200곳까지.
+  const nearestInGroup = (g: GroupId) =>
+    fetchBizV2AllInBbox(bbox, g).then((places) =>
+      places
+        .map((p) => ({ ...p, distanceM: haversineMeters(lat, lng, p.coordinates[1], p.coordinates[0]) }))
+        .filter((p) => p.distanceM! <= radiusM)
+        .sort((a, b) => a.distanceM! - b.distanceM!)
+        .slice(0, 200)
+    );
 
   const bizTask = (
     group && group !== "park"
-      ? fetchBizV2({ near, group, limit: 200 })
-      : Promise.all([
-          fetchBizV2({ near, group: "company", limit: 200 }),
-          fetchBizV2({ near, group: "material", limit: 200 }),
-        ]).then((lists) => lists.flat())
+      ? nearestInGroup(group)
+      : Promise.all([nearestInGroup("company"), nearestInGroup("material")]).then((lists) => lists.flat())
   ).then((places) => places.filter((p) => !isExcludedName(p.placeName)));
 
   const parkTask = group && group !== "park" ? Promise.resolve([]) : fetchNearbyParks(lat, lng, radiusM);
