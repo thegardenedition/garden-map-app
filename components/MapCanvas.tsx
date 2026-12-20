@@ -118,6 +118,29 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
 
 // 광고업체(partner "ad") 사진 핀: 둥근 대표 사진 + 이름·분야. 사진이 없으면 첫 글자 원.
 // 숫자 원에 묶지 않고 어느 줌에서든 이름과 함께 보인다(마스터 플랜 파트너 「클러스터 우회」).
+// [지난번 본 곳 — 대표 12-20] 마지막으로 본 지도 가운데·줌을 이 기기에만 저장해 다음에 그 자리로 연다.
+// 서버로 보내지 않는다(위치정보 아님: 사용자가 본 화면일 뿐). ?lat&lng 링크로 오면 그 링크가 이긴다.
+const LAST_VIEW_KEY = "gm-last-view";
+function readLastView(): { lat: number; lng: number; z: number } | null {
+  try {
+    if (/[?&]lat=/.test(window.location.search)) return null;
+    const v = JSON.parse(localStorage.getItem(LAST_VIEW_KEY) ?? "null");
+    const ok =
+      v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && Number.isFinite(v.z) &&
+      v.lat > KOREA_SW.lat && v.lat < KOREA_NE.lat && v.lng > KOREA_SW.lng && v.lng < KOREA_NE.lng && v.z >= 7 && v.z <= 19;
+    return ok ? { lat: v.lat, lng: v.lng, z: v.z } : null;
+  } catch {
+    return null; // 저장소를 막아 둔 브라우저면 기본 첫 화면
+  }
+}
+function saveLastView(lat: number, lng: number, z: number) {
+  try {
+    localStorage.setItem(LAST_VIEW_KEY, JSON.stringify({ lat: +lat.toFixed(4), lng: +lng.toFixed(4), z: Math.round(z) }));
+  } catch {
+    /* 저장 못 해도 지도는 그대로 */
+  }
+}
+
 const SP_D = 44;
 const SP_S = 32; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
 function sponsorPinHtml(place: Place, full: boolean): string {
@@ -247,6 +270,8 @@ export default function MapCanvas({
   const accuracyCircleRef = useRef<any>(null);
   const searchCircleRef = useRef<any>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
+  const adInfoRef = useRef<HTMLDivElement | null>(null); // 「광고 안내」 작은 설명창
+  const adBtnRef = useRef<HTMLButtonElement | null>(null);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDesktopRef = useRef(isDesktop);
   const onUserPanRef = useRef(onUserPan);
@@ -299,11 +324,12 @@ export default function MapCanvas({
     if (!sdkReady || !mapDivRef.current || mapRef.current) return;
     const N = window.naver.maps;
     const onDesktop = isDesktopRef.current;
+    const lastView = readLastView();
     const map = new N.Map(mapDivRef.current, {
       gl: true,
       ...(STYLE_ID ? { customStyleId: STYLE_ID } : {}),
-      center: new N.LatLng(SEOUL_METRO.lat, SEOUL_METRO.lng),
-      zoom: toZoom(SEOUL_METRO.level),
+      center: new N.LatLng(lastView?.lat ?? SEOUL_METRO.lat, lastView?.lng ?? SEOUL_METRO.lng),
+      zoom: lastView?.z ?? toZoom(SEOUL_METRO.level),
       // 국토 밖(북한·중국·일본)이 화면을 채우지 않게: 가장 넓게 봐도 대한민국까지만.
       maxBounds: new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng)),
       minZoom: 7,
@@ -335,6 +361,7 @@ export default function MapCanvas({
     };
     const listeners = [
       N.Event.addListener(map, "idle", emitViewport),
+      N.Event.addListener(map, "idle", () => saveLastView(map.getCenter().lat(), map.getCenter().lng(), map.getZoom())),
       N.Event.addListener(map, "dragend", () => {
         savedViewRef.current = null; // 손으로 옮겼으면 닫을 때 되돌리지 않는다
         pendingFitRef.current = null; // 검색 결과 맞추기도 그만
@@ -466,6 +493,8 @@ export default function MapCanvas({
     }
 
     const want = new Map<string, { html: string; ax: number; ay: number; z: number; pos: any; onClick: () => void }>();
+    if (adBtnRef.current) adBtnRef.current.hidden = adFull.size === 0;
+    if (adFull.size === 0 && adInfoRef.current) adInfoRef.current.hidden = true;
     for (const g of groups) {
       if (g.members.length > 1) {
         const n = g.members.length;
@@ -768,6 +797,27 @@ export default function MapCanvas({
             : "지도 키(NEXT_PUBLIC_NAVER_MAP_CLIENT_ID)가 없습니다."}
         </div>
       ) : null}
+      {/* [광고 안내 — 대표 12-20 「작고 안 보이게」] 화면에 광고(사진) 핀이 있을 때만, 네이버 로고 줄 바로 위에 10px 로. */}
+      <button
+        ref={adBtnRef}
+        type="button"
+        hidden
+        onClick={() => {
+          if (adInfoRef.current) adInfoRef.current.hidden = !adInfoRef.current.hidden;
+        }}
+        className="absolute bottom-[30px] left-2 z-[5] bg-white/90 px-[5px] py-px text-[10px] leading-[14px] text-[#5b6660]"
+      >
+        광고 안내 ⓘ
+      </button>
+      <div
+        ref={adInfoRef}
+        hidden
+        role="note"
+        className="absolute bottom-[50px] left-2 z-[5] w-64 border border-[var(--line)] bg-[var(--color-paper)] p-3 text-[12px] leading-[1.5] text-[var(--fg-2)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]"
+      >
+        {/* shortcut: 법무 검토 전 임시 문구 — 확정되면 이 두 문장만 바꾼다 */}
+        사진 핀은 매거진그린 파트너(유료) 업체예요. 숫자 원에 묶이지 않고 늘 보여요. ✓ 표시는 무료 확인으로 광고가 아니에요.
+      </div>
       <div
         ref={hintRef}
         className="pointer-events-none absolute left-1/2 top-1/2 z-[var(--z-desktop-hint)] -translate-x-1/2 -translate-y-1/2 bg-black/70 px-4 py-2 text-[13px] font-bold text-white opacity-0 transition-opacity duration-200"
