@@ -473,7 +473,7 @@ export default function MapCanvas({
     }
     // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
     // 40개를 다 빼면 한 동네에 번호 핀이 겹겹이 쌓여, 목록 첫 화면에 보이는 만큼만 뺀다.
-    const pinned = (p: { item: Place }) => p.item.partner === "ad" || (numberOf.get(p.item.placeId) ?? 99) <= PINNED_NUMBERS;
+    const pinned = (p: { item: Place }) => p.item.partner || (numberOf.get(p.item.placeId) ?? 99) <= PINNED_NUMBERS;
     const groups = [
       ...groupPins(points.filter((p) => !pinned(p)), GROUP_RADIUS_PX[tier]),
       ...points.filter(pinned).map((p) => ({ x: p.x, y: p.y, members: [p.item] })),
@@ -485,7 +485,7 @@ export default function MapCanvas({
     const adFull = new Map<PinGroup<Place>, { full: boolean; rank: number }>();
     const adBoxes: Box[] = [];
     singles
-      .filter((g) => g.members[0].partner === "ad")
+      .filter((g) => g.members[0].partner)
       .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
       .forEach((g, rank) => {
         const fullBox = { x0: g.x - (SP_D / 2 + 5), x1: g.x + (SP_D / 2 + 5) + (isDesktopRef.current ? labelWidth(shortName(g.members[0].placeName), 12) + 4 : 0), y0: g.y - (SP_D / 2 + 5), y1: g.y + (SP_D / 2 + 5) };
@@ -501,7 +501,7 @@ export default function MapCanvas({
       taken.push(...adBoxes); // 광고 핀 자리는 다른 이름표가 피한다
       const hits = (r: { x0: number; x1: number; y0: number; y1: number }) =>
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
-      const order = [...singles].filter((s) => s.members[0].partner !== "ad").sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
+      const order = [...singles].filter((s) => !s.members[0].partner).sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
       for (const s of order) {
         const w = labelWidth(shortName(s.members[0].placeName), 12) + 6; // 알약 테두리를 걷어 여백만
         const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
@@ -546,7 +546,7 @@ export default function MapCanvas({
         continue;
       }
       const place = g.members[0];
-      if (place.partner === "ad") {
+      if (place.partner) {
         const { full, rank } = adFull.get(g) ?? { full: true, rank: 0 };
         const d = full ? SP_D : SP_S;
         // [대표 12-20] 휴대폰은 광고 핀도 이름 없이 사진만 — 이름은 카드가 맡는다.

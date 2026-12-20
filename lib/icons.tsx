@@ -282,13 +282,23 @@ export const PARTNER_GUIDE_URL = process.env.NEXT_PUBLIC_PARTNER_GUIDE_URL ?? ""
 export const OWNER_EDIT_OPEN = process.env.NEXT_PUBLIC_OWNER_EDIT_OPEN === "1"; // 「이 업체 대표님이세요? 정보 수정」(메일 안내) — 법무 확인 뒤
 export const AD_INFO_EVENT = "gm-ad-info";
 // [대표 12-20 연동 계획 ①] 보이는 프로젝트 편수: 파트너(광고)는 전체, 그 밖은 1편. 목록·카드·상세가 같은 숫자를 쓴다.
-// shortcut: partner 값이 "ad" 하나뿐 — 프리미엄 값이 types 에 생기면 여기에 더한다.
 export function projectLimit(p: { partner?: string }): number {
-  return p.partner === "ad" ? Infinity : 1;
+  return p.partner ? Infinity : 1; // "ad"·"premium" 둘 다 파트너 — 프로젝트 맵 12-20
 }
 export function visibleProjectCount(p: { partner?: string; projectCount?: number; projectSlugs?: string[] }): number {
   return Math.min(p.projectCount ?? p.projectSlugs?.length ?? 0, projectLimit(p));
 } // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
+// [법무 12-20] 무료 「사업자 확인」 — 연두 금지, 「광고ⓘ」(둥근 테두리)와 다른 모양(테두리 없음), 둘 다면 광고가 앞.
+// 반드시 isBusinessVerified(place) 결과로만 보인다(12개월 지나면 자동으로 내려감).
+export function VerifiedTag({ className = "" }: { className?: string }) {
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap text-[12px] text-[var(--fg-2)] ${className}`}>✓ 사업자 확인</span>;
+}
+export const verifiedNote = (verifiedAt?: string) =>
+  `사업자등록과 연락처가 맞는지 업체에 직접 확인했어요. 시공 품질이나 실력을 보증하거나 추천하는 표시는 아니에요. 광고비를 받지 않아요. (${(verifiedAt ?? "").replace(/^(\d{4})-0?(\d{1,2})$/, "$1년 $2월")} 확인)`;
+// [총괄 규칙집 3절 12-20] 채널그린은 매거진그린과 같은 사업자 — 링크·카드 옆 짧은 판, 상세엔 긴 판. 정렬 우대 없음.
+export const SAME_OPERATOR_SHORT = "같은 운영사 서비스";
+export const SAME_OPERATOR_LONG = "채널그린은 매거진그린 운영사가 직접 하는 정원 상담·시공 서비스입니다.";
+
 export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
   // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.
   if (info)
