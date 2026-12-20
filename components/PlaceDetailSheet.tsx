@@ -74,7 +74,7 @@ export default function PlaceDetailSheet({
               <button
                 onClick={onClose}
                 aria-label="닫기"
-                className="absolute right-3 top-0 flex h-11 items-center px-2 text-[13px] text-[var(--fg-2)] underline underline-offset-4"
+                className="absolute right-3 top-0 flex h-11 items-center px-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
               >
                 닫기
               </button>

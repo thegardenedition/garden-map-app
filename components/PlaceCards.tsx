@@ -53,15 +53,15 @@ export default function PlaceCards({
             )}
             <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="flex items-baseline gap-2 text-[12px] text-[var(--fg-2)]">
-                  <span className="tp-num text-[13px] text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
+                <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
+                  <span className="tp-num text-[13px] tracking-[0.01em] text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
                   {subLabel}
                   <span className="ml-auto tabular-nums">{places.length}곳 중</span>
                 </span>
                 <span className="tp-name mt-1.5 block truncate text-[22px] text-[var(--fg)]">
                   {place.placeName}
                 </span>
-                <span className="mt-0.5 block truncate text-[13px] text-[var(--fg-2)]">
+                <span className="mt-0.5 block truncate text-[14px] text-[var(--fg-2)]">
                   {region}
                   {place.distanceM != null && ` · ${formatDistance(place.distanceM)}`}
                 </span>

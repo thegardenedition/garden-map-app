@@ -62,7 +62,7 @@ export default function PlaceList({
               className="flex flex-col items-start justify-center border-b border-[var(--line)] px-6 text-left transition-colors duration-150 active:bg-[#efece4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[12px] text-[var(--fg-2)]">
+                <span className="tp-meta inline-flex items-center gap-1 text-[var(--fg-2)]">
                   {icon}
                   {subLabel?.label ?? ""}
                 </span>
@@ -73,7 +73,7 @@ export default function PlaceList({
                 )}
               </div>
               <div className="tp-name text-[18px] text-[var(--fg)]">{place.placeName}</div>
-              <div className="mt-0.5 text-[12px] text-[var(--fg-2)]">{place.address}</div>
+              <div className="mt-0.5 text-[13px] leading-[1.45] text-[var(--fg-2)]">{place.address}</div>
             </button>
           );
         })}

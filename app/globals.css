@@ -134,8 +134,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 .tp-name {
   font-family: var(--font-serif), serif;
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em; /* 18~22px 기준. 큰 제목은 .tp-title 이 더 조인다 */
   line-height: 1.25;
+}
+/* [12-20 서체 검토] 작은 글자는 자간을 살짝 벌려야 읽힌다 — 12px 머리말·라벨 전용.
+   크기 단계는 12(머리말) · 14(본문·조작) · 15(행동 버튼) · 18/22(이름) · 30(상세 제목) 다섯만 쓴다. */
+.tp-meta {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
 }
 /* 「No. 01」, 건수 — 명조 숫자. 자리 폭을 고정해 넘길 때 흔들리지 않게. */
 .tp-num {

@@ -48,7 +48,7 @@ function InfoRow({
   return (
     <div className="flex min-w-0 items-baseline gap-3 py-[5px] text-[14px] leading-[1.5]">
       {/* 12-20: 줄마다 붙던 회색 아이콘·가로줄은 뺐다 — 라벨과 여백이 이미 말한다. */}
-      <span className="w-16 flex-shrink-0 text-[12px] text-[var(--fg-2)]">{label}</span>
+      <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">{label}</span>
       {href ? (
         <a
           href={href}
@@ -117,15 +117,15 @@ export default function DetailContent({ place, region }: { place: Place; region:
   return (
     <div>
       {/* [C안 가이드북 12-20] 머리말 한 줄(분야 — 구) → 명조 이름 → 짧은 먹줄 → 정보. 상자·알약 없이 글자와 여백으로만. */}
-      <p className="flex items-baseline gap-2 text-[12px] text-[var(--fg-2)]">
-        <span className="tp-name text-[13px] text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
+      <p className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
+        <span className="tp-num text-[13px] tracking-[0.01em] text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
         <span aria-hidden="true">—</span>
         <span>{place.address.split(" ")[1] ?? ""}</span>
       </p>
       <h3 className="tp-title mt-2 break-words text-[var(--fg)]">{place.placeName}</h3>
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
       <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
-        <span className="w-16 flex-shrink-0 text-[12px] text-[var(--fg-2)]">주소</span>
+        <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
         <span className="min-w-0 flex-1 break-words">{place.address}</span>
       </p>
 
@@ -258,7 +258,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
         {(place.homepageDirect || naverHomepage.data) && (
           <a
-            className="py-2 text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
+            className="py-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
             href={place.homepageDirect || naverHomepage.data!}
             target="_blank"
             rel="noopener noreferrer"
@@ -273,7 +273,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             네이버 단독 결과는 이 값이 없어 버튼 자체가 안 뜬다. */}
         {place.homepage && (
           <a
-            className="py-2 text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
+            className="py-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
             href={place.homepage}
             target="_blank"
             rel="noopener noreferrer"

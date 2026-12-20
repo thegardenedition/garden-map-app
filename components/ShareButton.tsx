@@ -50,7 +50,7 @@ export default function ShareButton({
       type="button"
       onClick={handleShare}
       aria-label="공유하기"
-      className="py-2 text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
+      className="py-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
     >
       {copied ? "링크 복사됨" : "공유하기"}
     </button>
