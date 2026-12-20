@@ -42,7 +42,7 @@ export default function PlaceDetailSheet({
         <>
           <motion.div
             key="backdrop"
-            className="pointer-events-none absolute inset-0 z-[var(--z-modal-backdrop)] bg-black/40"
+            className="pointer-events-none absolute inset-0 z-[var(--z-modal-backdrop)] bg-black/15"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
