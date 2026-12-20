@@ -273,6 +273,13 @@ export const SPONSOR_LABEL = "광고";
 // 네이버 플레이스처럼 이름 옆 작은 테두리 상자(목록·카드·상세 공용)
 export const SPONSOR_TAG = "inline-flex shrink-0 items-center gap-[2px] self-center rounded-full border border-[var(--line)] pl-1.5 pr-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]";
 // [대표 12-20 「네이버와 동일한 양식」] 네이버 목록의 「광고ⓘ」처럼 — 둥근 테두리 안 회색 글자 + ⓘ, 정보 줄 끝에 붙인다.
+/*
+ * [광고·정보수정 입구 스위치 — 12-20 대표 요청, 총괄 권고로 꺼 둠]
+ * 총괄 12-20: 03-15 파트너 판매 전·수집 고지 전에는 모르는 업체 문의 입구를 열지 않는다. 자리만 만들고 숨김.
+ * 켤 때: Vercel 환경변수 NEXT_PUBLIC_PARTNER_GUIDE_URL(파트너 안내 주소) / NEXT_PUBLIC_OWNER_EDIT_OPEN=1 — 총괄이 대표께 한 번에 묻고 정한다.
+ */
+export const PARTNER_GUIDE_URL = process.env.NEXT_PUBLIC_PARTNER_GUIDE_URL ?? ""; // 비어 있으면 「우리 업체도 알리고 싶다면」 숨김
+export const OWNER_EDIT_OPEN = process.env.NEXT_PUBLIC_OWNER_EDIT_OPEN === "1"; // 「이 업체 대표님이세요? 정보 수정」(메일 안내) — 법무 확인 뒤
 export const AD_INFO_EVENT = "gm-ad-info"; // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
 export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
   // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.

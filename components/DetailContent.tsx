@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, InfoIcon, SponsorTag } from "@/lib/icons";
+import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import { useProjectPins } from "@/lib/queries";
@@ -305,6 +305,15 @@ export default function DetailContent({ place, region }: { place: Place; region:
           url={kakaoPlaceLink(place.placeName, place.coordinates[1], place.coordinates[0])}
         />
       </div>
+
+      {OWNER_EDIT_OPEN && (
+        <a
+          href={`mailto:info@magazinegreen.co.kr?subject=${encodeURIComponent(`[정원 지도] 업체 정보 수정 요청 — ${place.placeName}`)}`}
+          className="mt-4 inline-block py-2 text-[12px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
+        >
+          이 업체 대표님이세요? 정보 수정 요청 →
+        </a>
+      )}
 
       {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. */}
       {projects.length > 0 && (

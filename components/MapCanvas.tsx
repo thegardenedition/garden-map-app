@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import Script from "next/script";
 import type { Place, ProjectPin } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { AD_INFO_EVENT, PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, SPONSOR_LABEL, rhythmProjectPinSvg } from "@/lib/icons";
+import { AD_INFO_EVENT, PARTNER_GUIDE_URL, PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, SPONSOR_LABEL, rhythmProjectPinSvg } from "@/lib/icons";
 
 /*
  * [네이버 지도로 전환 — 대표 12-18 「네이버로 정하고 진행해」]
@@ -864,6 +864,11 @@ export default function MapCanvas({
               >
                 광고 안내 다시 보지 않기
               </button>
+              {PARTNER_GUIDE_URL && (
+                <a href={PARTNER_GUIDE_URL} target="_top" className="flex w-full items-center justify-between px-3 py-3 text-[var(--fg-2)]">
+                  우리 업체도 알리고 싶다면 <span aria-hidden>→</span>
+                </a>
+              )}
             </div>
           </div>
         </div>,
