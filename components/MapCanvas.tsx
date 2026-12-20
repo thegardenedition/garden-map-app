@@ -75,6 +75,11 @@ const PIN_CSS = `
 .gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:#F7F5F0;border:1px solid ${PIN_INK};border-radius:999px;padding:3px 9px;pointer-events:none}
 .gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px}
 .gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 4px)}
+.gm-sp{position:relative;display:flex;align-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(15,46,32,.28))}
+.gm-sp-ph{position:relative;z-index:1;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid #F7F5F0;outline:1.5px solid ${PIN_INK};background:${PIN_INK} center/cover no-repeat;display:grid;place-items:center;color:#F7F5F0;font:700 16px/1 Pretendard,sans-serif}
+.gm-sp-tx{margin-left:-14px;padding:5px 12px 5px 20px;background:#F7F5F0;border:1px solid ${PIN_INK};border-left:none;border-radius:0 999px 999px 0;display:flex;flex-direction:column;white-space:nowrap;line-height:1.25}
+.gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
+.gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -106,6 +111,18 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
       "</div>",
     hit,
   };
+}
+
+// 광고업체(partner "ad") 사진 핀: 둥근 대표 사진 + 이름·분야. 사진이 없으면 첫 글자 원.
+// 숫자 원에 묶지 않고 어느 줌에서든 이름과 함께 보인다(마스터 플랜 파트너 「클러스터 우회」).
+const SP_D = 44;
+function sponsorPinHtml(place: Place): string {
+  const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
+  const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
+  const ph = photo
+    ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
+    : `<span class="gm-sp-ph">${esc([...place.placeName.replace(/^\(주\)|^주식회사\s*/, "")][0] ?? "")}</span>`;
+  return `<div class="gm-sp">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}</span></div>`;
 }
 
 const PIN_HALF = 13;
@@ -398,7 +415,7 @@ export default function MapCanvas({
     }
     // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
     // 40개를 다 빼면 한 동네에 번호 핀이 겹겹이 쌓여, 목록 첫 화면에 보이는 만큼만 뺀다.
-    const pinned = (p: { item: Place }) => (numberOf.get(p.item.placeId) ?? 99) <= PINNED_NUMBERS;
+    const pinned = (p: { item: Place }) => p.item.partner === "ad" || (numberOf.get(p.item.placeId) ?? 99) <= PINNED_NUMBERS;
     const groups = [
       ...groupPins(points.filter((p) => !pinned(p)), GROUP_RADIUS_PX[tier]),
       ...points.filter(pinned).map((p) => ({ x: p.x, y: p.y, members: [p.item] })),
@@ -408,9 +425,14 @@ export default function MapCanvas({
     const labelSide = new Map<PinGroup<Place>, true | "left">();
     if (tier === "near") {
       const taken: { x0: number; x1: number; y0: number; y1: number }[] = singles.map((s) => ({ x0: s.x - 8, x1: s.x + 8, y0: s.y - 8, y1: s.y + 8 }));
+      // 광고 사진 핀은 제 이름표를 늘 달고 있으니, 다른 이름표가 그 자리를 피하게 미리 잡아 둔다.
+      for (const s of singles) {
+        const sp = s.members[0];
+        if (sp.partner === "ad") taken.push({ x0: s.x - SP_D / 2, x1: s.x + SP_D / 2 + labelWidth(sp.placeName, 14) + 16, y0: s.y - SP_D / 2, y1: s.y + SP_D / 2 });
+      }
       const hits = (r: { x0: number; x1: number; y0: number; y1: number }) =>
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
-      const order = [...singles].sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
+      const order = [...singles].filter((s) => s.members[0].partner !== "ad").sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
       for (const s of order) {
         const w = labelWidth(s.members[0].placeName, 12) + 20;
         const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
@@ -454,6 +476,20 @@ export default function MapCanvas({
         continue;
       }
       const place = g.members[0];
+      if (place.partner === "ad") {
+        want.set(`s:${place.placeId}`, {
+          html: sponsorPinHtml(place),
+          ax: SP_D / 2,
+          ay: SP_D / 2,
+          z: 80, // 번호 핀(50~59) 위, 고른 핀(100) 아래
+          pos: new N.LatLng(place.coordinates[1], place.coordinates[0]),
+          onClick: () => {
+            onSelectPlaceRef.current(place.placeId);
+            onPrefetchPlaceRef.current?.(place);
+          },
+        });
+        continue;
+      }
       const label = labelSide.get(g) ?? false;
       const n = numberOf.get(place.placeId);
       const pin = pinHtml(place, { label, selected: false, n });

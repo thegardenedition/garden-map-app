@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, InfoIcon } from "@/lib/icons";
+import { CategoryIcon, InfoIcon, SPONSOR_LABEL } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import ShareButton from "./ShareButton";
@@ -122,6 +122,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         <span className="font-semibold text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
         <span aria-hidden="true">—</span>
         <span>{place.address.split(" ")[1] ?? ""}</span>
+        {place.partner === "ad" && <span className="ml-auto">{SPONSOR_LABEL}</span>}
       </p>
       <h3 className="tp-title mt-2 break-words text-[var(--fg)]">{place.placeName}</h3>
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
