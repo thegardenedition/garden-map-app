@@ -3,7 +3,7 @@ import { MotionConfig } from "framer-motion";
 import QueryProvider from "@/components/QueryProvider";
 import "./globals.css";
 
-// 12-20 공유 미리보기(카톡·문자): 힉스필드 FLUX.2 로 그린 정원 지도 펜화 + 프리텐다드 글자(그림에 글자를 넣지 않고 따로 얹었다).
+// 12-20 공유 미리보기(카톡·문자): 힉스필드 FLUX.2 로 그린 조경 식재 평면도(CAD 느낌) + 프리텐다드 글자·수종 표기(그림에 글자를 넣지 않고 따로 얹었다).
 // 주의: magazinegreen.co.kr/garden-map 으로 공유하면 Webflow 페이지 설정의 OG 이미지가 뜬다 — 이 설정은 vercel 주소로 공유할 때만.
 const DESCRIPTION = "조경회사·조경수/자재·공원/수목원을 지역과 검색어로 한 번에 찾는 지도";
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     siteName: "매거진그린",
     title: "정원·조경 지도",
     description: DESCRIPTION,
-    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "정원·조경 지도 — 정원을 위에서 내려다본 펜화" }],
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "정원·조경 지도 — 조경 식재 평면도" }],
   },
   twitter: { card: "summary_large_image", title: "정원·조경 지도", description: DESCRIPTION, images: ["/og.jpg"] },
 };
