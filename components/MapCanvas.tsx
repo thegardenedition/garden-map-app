@@ -48,7 +48,7 @@ const TIER_NEAR_ZOOM = 15;
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
 const EMPTY_IDS: string[] = [];
-const BRAND = "#1A1A18"; // [C안 12-20] 먹색
+const BRAND = "#0F2E20"; // [12-20] 아주 짙은 초록(대표 지시, 먹색 대체)
 
 function isTouchCapable(): boolean {
   if (typeof window === "undefined") return false;
@@ -68,9 +68,9 @@ function esc(s: string): string {
 // 나머지는 작은 먹색 점으로 물러난다. 가까이(near)에서는 점 오른쪽에 이름 알약. 고른 곳만 녹슨 붉은색.
 const PIN_CSS = `
 .gm-pn{position:relative;display:grid;place-items:center;cursor:pointer;line-height:0}
-.gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(26,26,24,.32);color:#F7F5F0;font:700 11px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
+.gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(15,46,32,.32);color:#F7F5F0;font:700 11px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
 .gm-dt.gm-no{border-radius:3px}
-.gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:13px;box-shadow:0 3px 6px rgba(26,26,24,.35)}
+.gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:13px;box-shadow:0 3px 6px rgba(15,46,32,.35)}
 .gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:#F7F5F0;border:1px solid ${PIN_INK};border-radius:999px;padding:3px 9px;pointer-events:none}
 .gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#111;padding:9px 12px;font:12.5px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
@@ -80,7 +80,7 @@ const PIN_CSS = `
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
 /* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
    테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상은 테두리를 굵게. 먹색 채움은 카드 번호 네모(.gm-no)에 양보한다 — 둘이 헷갈리지 않게. */
-.gm-cl{display:grid;place-items:center;border-radius:50%;background:#F7F5F0;color:${BRAND};border:1.5px solid ${BRAND};box-sizing:border-box;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(26,26,24,.22)}
+.gm-cl{display:grid;place-items:center;border-radius:50%;background:#F7F5F0;color:${BRAND};border:1.5px solid ${BRAND};box-sizing:border-box;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(15,46,32,.22)}
 .gm-cl.gm-cl-l{border-width:2.5px;font-size:13px}
 .gm-on{animation:gmPinDrop .42s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes gmPinDrop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}

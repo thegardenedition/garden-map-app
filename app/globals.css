@@ -23,12 +23,12 @@
      neon-yellow=초록 위 강조(흰색). 라임·남색은 더 이상 쓰지 않는다. */
   /* [C안 도시 가이드북 — 대표 12-20, 매거진그린 가이드 제외 지시] 이름은 그대로, 값만 먹색으로.
      종이색 바탕 + 먹색 글자 + 녹슨 붉은색(번호·고른 핀) 한 점. */
-  --color-deep-blue: #1A1A18;
-  --color-secondary-blur: #2A2A27;
+  --color-deep-blue: #0F2E20;
+  --color-secondary-blur: #1C4030;
   --color-paper: #F7F5F0;
   --color-accent: #A8402A; /* 종이 위 글자 5.6:1, 흰 글자 바탕으로도 5.9:1 */
-  --fg: #1A1A18;
-  --fg-2: #5C5F57; /* 종이 위 6.0:1 */
+  --fg: #0F2E20;
+  --fg-2: #56625A; /* 종이 위 6.0:1 */
   --line: #DEDAD0;
   --color-neon-yellow: #FFFFFF;
   --color-white: #FFFFFF;
