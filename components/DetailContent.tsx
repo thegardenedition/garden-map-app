@@ -10,6 +10,8 @@ import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import { useProjectPins } from "@/lib/queries";
 import ShareButton from "./ShareButton";
+
+const PROJECTS_ORIGIN = "https://projects.magazinegreen.co.kr"; // 아카이브 썸네일 경로가 /images/... 로 와서 붙인다
 import LeadModal from "./LeadModal";
 
 /*
@@ -141,17 +143,6 @@ export default function DetailContent({ place, region }: { place: Place; region:
           <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">프로젝트</span>
           <div className="min-w-0 flex-1">
             <span className="font-semibold">{projectCount}편</span>
-            {projects.length > 0 && (
-              <ul className="mt-1 space-y-1">
-                {projects.map((p) => (
-                  <li key={p.slug}>
-                    <a href={p.url} target="_top" className="underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--fg)]">
-                      {p.title} →
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </div>
       )}
@@ -314,6 +305,33 @@ export default function DetailContent({ place, region }: { place: Place; region:
           url={kakaoPlaceLink(place.placeName, place.coordinates[1], place.coordinates[0])}
         />
       </div>
+
+      {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. */}
+      {projects.length > 0 && (
+        <section className="mt-8" aria-label="이 업체의 프로젝트">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h4 className="text-[14px] font-bold text-[var(--fg)]">이 업체의 프로젝트</h4>
+            <span className="tp-meta text-[var(--fg-2)]">매거진그린 아카이브</span>
+          </div>
+          <ul className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-1" style={{ scrollPaddingInline: 24 }}>
+            {projects.map((p) => (
+              <li key={p.slug} className="w-[200px] flex-shrink-0 snap-start">
+                <a href={p.url} target="_top" className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
+                  <img
+                    src={p.thumbnail.startsWith("http") ? p.thumbnail : `${PROJECTS_ORIGIN}${p.thumbnail}`}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-[4/3] w-full bg-[var(--line)] object-cover"
+                  />
+                  <span className="mt-2 block truncate text-[14px] font-semibold text-[var(--fg)]">{p.title}</span>
+                  <span className="tp-meta block truncate text-[var(--fg-2)]">{p.category} · {p.location}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* [Sticky CTA] 네온 옐로우 배경 + 딥 블루 텍스트, 탭 시 scale 0.95 햅틱 애니메이션.
           [잠정 링크 — 2026-09-19] mg-biz 리드 폼(LEAD_FORM_LIVE_AT)이 뜨기 전까지는 리드
