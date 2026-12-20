@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Script from "next/script";
 import type { Place, ProjectPin } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
@@ -83,7 +84,6 @@ const PIN_CSS = `
 .gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
 .gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
 .gm-sp-c .gm-sp-ph{width:32px;height:32px;border-width:2px;font-size:13px}
-.gm-sp-ad{position:absolute;right:-6px;top:-6px;z-index:2;background:${PIN_INK};color:#F7F5F0;font:700 10px/1 Pretendard,sans-serif;padding:2px 3px;letter-spacing:.02em}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -122,6 +122,10 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
 // [지난번 본 곳 — 대표 12-20] 마지막으로 본 지도 가운데·줌을 이 기기에만 저장해 다음에 그 자리로 연다.
 // 서버로 보내지 않는다(위치정보 아님: 사용자가 본 화면일 뿐). ?lat&lng 링크로 오면 그 링크가 이긴다.
 const LAST_VIEW_KEY = "gm-last-view";
+const AD_NOTICE_OFF_KEY = "gm-ad-notice-off"; // 「광고 안내 다시 보지 않기」(이 기기만)
+function adNoticeOff() {
+  try { return localStorage.getItem(AD_NOTICE_OFF_KEY) === "1"; } catch { return false; }
+}
 function readLastView(): { lat: number; lng: number; z: number } | null {
   try {
     if (/[?&]lat=/.test(window.location.search)) return null;
@@ -150,9 +154,10 @@ function sponsorPinHtml(place: Place, full: boolean): string {
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
     : `<span class="gm-sp-ph">${esc([...place.placeName.replace(/^\(주\)|^주식회사\s*/, "")][0] ?? "")}</span>`;
-  // [법무 12-20] 광고 표시는 핀 자체에 — 큰 핀은 「광고 · 분야」, 작은 원은 모서리 「AD」.
-  if (!full) return `<div class="gm-sp gm-sp-c" title="${SPONSOR_LABEL} · ${esc(place.placeName)}" aria-label="${SPONSOR_LABEL} ${esc(place.placeName)}">${ph}<span class="gm-sp-ad">AD</span></div>`;
-  return `<div class="gm-sp">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b><i>${[SPONSOR_LABEL, sub].filter(Boolean).map(esc).join(" · ")}</i></span></div>`;
+  // [대표 12-20 「네이버처럼 최소로」] 지도 핀은 사진 모양으로만 구별, 글자 표시는 목록·상세의 작은 「광고」 상자와 화면 읽기용 이름표에만.
+  const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
+  if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
+  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}</span></div>`;
 }
 
 const PIN_HALF = 13;
@@ -236,6 +241,7 @@ export default function MapCanvas({
   onPrefetchPlace,
   focusTrigger,
   focusCoords,
+  topInset = 8,
   focusAccuracy,
   focusRadius,
   urlFocus,
@@ -253,6 +259,7 @@ export default function MapCanvas({
   onPrefetchPlace?: (place: Place) => void;
   focusTrigger: number; // 값이 바뀔 때마다 이동(검색 완료 또는 위치 확인 신호)
   focusCoords?: { lat: number; lng: number } | null; // 있으면 첫 결과 대신 이 좌표로 이동
+  topInset?: number; // 휴대폰은 검색바·분류가 지도 위를 덮는다 — 그 아래부터 지도 위 단추를 둔다
   focusAccuracy?: number | null; // 브라우저가 알려준 위치 오차(m). 오차 원 크기에 쓴다.
   focusRadius?: number | null; // 반경 검색 중이면 그 반경(m). 지도를 이 범위에 맞춘다.
   urlFocus?: { lat: number; lng: number } | null; // 주소의 ?lat&lng. 지도가 만들어진 뒤 한 번만 그 좌표로 연다.
@@ -272,8 +279,8 @@ export default function MapCanvas({
   const accuracyCircleRef = useRef<any>(null);
   const searchCircleRef = useRef<any>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
-  const adInfoRef = useRef<HTMLDivElement | null>(null); // 「광고 안내」 작은 설명창
-  const adBtnRef = useRef<HTMLButtonElement | null>(null);
+  const adBtnRef = useRef<HTMLButtonElement | null>(null); // 「광고 안내 ✕」
+  const [adSheet, setAdSheet] = useState<0 | 1 | 2>(0); // 0 닫힘 · 1 안내창 · 2 「광고 알아보기」 펼침
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDesktopRef = useRef(isDesktop);
   const onUserPanRef = useRef(onUserPan);
@@ -495,8 +502,7 @@ export default function MapCanvas({
     }
 
     const want = new Map<string, { html: string; ax: number; ay: number; z: number; pos: any; onClick: () => void }>();
-    if (adBtnRef.current) adBtnRef.current.hidden = adFull.size === 0;
-    if (adFull.size === 0 && adInfoRef.current) adInfoRef.current.hidden = true;
+    if (adBtnRef.current) adBtnRef.current.hidden = adFull.size === 0 || adNoticeOff();
     for (const g of groups) {
       if (g.members.length > 1) {
         const n = g.members.length;
@@ -799,27 +805,48 @@ export default function MapCanvas({
             : "지도 키(NEXT_PUBLIC_NAVER_MAP_CLIENT_ID)가 없습니다."}
         </div>
       ) : null}
-      {/* [광고 안내 — 대표 12-20 「작고 안 보이게」] 화면에 광고(사진) 핀이 있을 때만, 네이버 로고 줄 바로 위에 10px 로. */}
+      {/* [광고 안내 — 대표 12-20 「네이버처럼」] 광고(사진) 핀이 화면에 있을 때만 왼쪽 위에 작은 「광고 안내 ✕」. 누르면 아래 안내창. */}
       <button
         ref={adBtnRef}
         type="button"
         hidden
-        onClick={() => {
-          if (adInfoRef.current) adInfoRef.current.hidden = !adInfoRef.current.hidden;
-        }}
-        className="absolute bottom-[30px] left-2 z-[5] bg-white/90 px-[5px] py-px text-[10px] leading-[14px] text-[#5b6660]"
+        onClick={() => setAdSheet(1)}
+        style={{ top: topInset }}
+        className="absolute left-2 z-[5] items-center gap-1 rounded-full bg-white/80 px-2 py-[3px] text-[12px] leading-4 text-[#5b6660] shadow-[0_1px_3px_rgba(0,0,0,0.12)] [&:not([hidden])]:inline-flex"
       >
-        광고 안내 ⓘ
+        광고 안내 <span aria-hidden>✕</span>
       </button>
-      <div
-        ref={adInfoRef}
-        hidden
-        role="note"
-        className="absolute bottom-[50px] left-2 z-[5] w-64 border border-[var(--line)] bg-[var(--color-paper)] p-3 text-[12px] leading-[1.5] text-[var(--fg-2)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]"
-      >
-        {/* 법무 세션 권고 문안(12-20) */}
-        사진 핀은 매거진그린에 광고비를 내고 실린 업체예요. 그래서 묶음 원에 들어가지 않고 늘 보여요. ✓ 표시는 사업자 정보를 확인한 업체로, 광고비를 받지 않았어요.
-      </div>
+      {adSheet > 0 && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/30" onClick={() => setAdSheet(0)}>
+          <div role="dialog" aria-label="광고 정보 안내" className="w-full max-w-[480px] bg-[var(--color-paper)] px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-4" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between text-[14px] font-bold text-[var(--fg)]">
+              광고 정보 안내
+              <button type="button" aria-label="닫기" onClick={() => setAdSheet(0)} className="grid h-8 w-8 place-items-center text-[var(--fg-2)]">✕</button>
+            </div>
+            <div className="divide-y divide-[var(--line)] border border-[var(--line)] text-[14px] text-[var(--fg)]">
+              <button type="button" onClick={() => setAdSheet(adSheet === 2 ? 1 : 2)} className="flex w-full items-center gap-2 px-3 py-3 text-left">ⓘ 광고 알아보기</button>
+              {adSheet === 2 && (
+                // 법무 세션 권고 문안(12-20)
+                <p className="px-3 py-3 text-[12px] leading-[1.5] text-[var(--fg-2)]">
+                  사진 핀은 매거진그린에 광고비를 내고 실린 업체예요. 그래서 묶음 원에 들어가지 않고 늘 보여요. ✓ 표시는 사업자 정보를 확인한 업체로, 광고비를 받지 않았어요.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  try { localStorage.setItem(AD_NOTICE_OFF_KEY, "1"); } catch { /* 저장 못 하면 이번만 닫힘 */ }
+                  if (adBtnRef.current) adBtnRef.current.hidden = true;
+                  setAdSheet(0);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-3 text-left"
+              >
+                광고 안내 다시 보지 않기
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
       <div
         ref={hintRef}
         className="pointer-events-none absolute left-1/2 top-1/2 z-[var(--z-desktop-hint)] -translate-x-1/2 -translate-y-1/2 bg-black/70 px-4 py-2 text-[13px] font-bold text-white opacity-0 transition-opacity duration-200"

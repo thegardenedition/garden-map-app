@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { CategoryIcon, SPONSOR_LABEL } from "@/lib/icons";
+import { CategoryIcon, SPONSOR_LABEL, SPONSOR_TAG } from "@/lib/icons";
 import EmptyState from "./EmptyState";
 
 // [리스트 가상화] 뷰포트에 보이는 행만 렌더링해 결과가 수백~수천 건이어도 DOM 노드 수를 상수로 유지한다.
@@ -88,7 +88,7 @@ export default function PlaceList({
                 <span className="tp-meta inline-flex items-center gap-1 text-[var(--fg-2)]">
                   {icon}
                   {subLabel?.label ?? ""}
-                  {place.partner === "ad" && <span className="ml-1">{SPONSOR_LABEL}</span>}
+                  {place.partner === "ad" && <span className={`ml-1 ${SPONSOR_TAG}`}>{SPONSOR_LABEL}</span>}
                 </span>
                 {place.distanceM != null && (
                   <span className="text-[12px] tabular-nums text-[var(--fg-2)]">· 

@@ -477,6 +477,7 @@ export default function Page() {
       onPrefetchPlace={onPrefetchPlace}
       focusTrigger={focusTrigger}
       focusCoords={nearbyCoords ?? locateCoords}
+      topInset={isDesktop ? 8 : sheetMinTop || 8}
       urlFocus={urlFocusCoords}
       focusAccuracy={locateAccuracy}
       focusRadius={isNearbyMode ? (nearbyQuery.data?.radiusM ?? null) : null}

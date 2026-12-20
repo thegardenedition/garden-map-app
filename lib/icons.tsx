@@ -268,8 +268,10 @@ export const PIN_NATURAL: Record<SubId, string> = {
 export const PIN_NATURAL_PROJECT = "#0F2E20"; // [12-20 디자인 점검] 보라(붓꽃) → 먹색 초록. 프로젝트는 문서 모양으로 구별한다
 export const PIN_PICKED = "#B8436A";
 // [광고업체 사진 핀 — 대표 12-20 「사진 핀으로 진행해」] 유료 게재(partner "ad") 업체의 목록·상세 표시 낱말.
-// 법무 12-20: 목록·카드·상세·큰 사진 핀은 「광고」, 작은 사진 원은 「AD」 뱃지.
-export const SPONSOR_LABEL = "광고"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
+// 대표 12-20 「네이버처럼 최소로」: 지도 핀엔 글자 없음, 목록·카드·상세에 작은 「광고」 상자.
+export const SPONSOR_LABEL = "광고";
+// 네이버 플레이스처럼 이름 옆 작은 테두리 상자(목록·카드·상세 공용)
+export const SPONSOR_TAG = "inline-block shrink-0 border border-[var(--line)] px-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
 export const PIN_INK = "#0F2E20";
 
 export function naturalPinColor(group: GroupId, sub?: SubId | null): string {
