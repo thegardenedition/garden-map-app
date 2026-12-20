@@ -27,6 +27,12 @@ http://localhost:3000 에서 확인.
    (API 키들은 코드에 이미 포함되어 있음 — 기존 Webflow 배포본과 동일한 방식).
 4. 배포가 끝나면 `https://프로젝트명.vercel.app` 같은 주소가 생깁니다.
 
+## 네이버 리뉴얼(feat/naver-map-renewal) 라이브 전 점검
+- [배포 예고] → 5분 → 대표 「예」. 네이버 지도 라이브는 방침 시행(2026-12-26) 뒤, 지도 안내 한 줄(로고 옆) 포함.
+- 서버 환경변수: 네이버 키 2개, `NEXT_PUBLIC_SHOW_PROJECTS=on`. `NEXT_PUBLIC_PARTNER_GUIDE_URL`·`NEXT_PUBLIC_OWNER_EDIT_OPEN`은 총괄·대표 결정 전까지 비움.
+- 파트너(`partner`)·사업자 확인(`verifiedAt`) 값은 03-15 판매·확인 절차 전엔 비어 있어야 한다. `TEMP MOCK`이 코드에 없는지 `grep -rn "TEMP MOCK" app components lib`.
+- 채널그린 제외(법무 12-20): `lib/types.ts` 의 `isSameOperator` 가 지금 대장의 채널그린 사업장을 모두 잡는지 확인. 주소 이전·지점으로 새 번호가 생겼으면 목록을 고친다(표시 없이 노출 금지).
+
 ## ⚠️ 배포 후 반드시 해야 할 것: 카카오 개발자 콘솔에 새 도메인 등록
 
 카카오맵 JS SDK는 **등록된 도메인에서만** 동작합니다. 지금 쓰는 앱키(b6ccb52c66e30ecdb1b781cf75283988)는
