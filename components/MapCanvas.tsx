@@ -80,6 +80,7 @@ const PIN_CSS = `
 .gm-sp-tx{margin-left:-14px;padding:5px 12px 5px 20px;background:#F7F5F0;border:1px solid ${PIN_INK};border-left:none;border-radius:0 999px 999px 0;display:flex;flex-direction:column;white-space:nowrap;line-height:1.25}
 .gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
 .gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
+.gm-sp-c .gm-sp-ph{width:32px;height:32px;border-width:2px;font-size:13px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -116,12 +117,14 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
 // 광고업체(partner "ad") 사진 핀: 둥근 대표 사진 + 이름·분야. 사진이 없으면 첫 글자 원.
 // 숫자 원에 묶지 않고 어느 줌에서든 이름과 함께 보인다(마스터 플랜 파트너 「클러스터 우회」).
 const SP_D = 44;
-function sponsorPinHtml(place: Place): string {
+const SP_S = 32; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
+function sponsorPinHtml(place: Place, full: boolean): string {
   const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
     : `<span class="gm-sp-ph">${esc([...place.placeName.replace(/^\(주\)|^주식회사\s*/, "")][0] ?? "")}</span>`;
+  if (!full) return `<div class="gm-sp gm-sp-c" title="${esc(place.placeName)}">${ph}</div>`;
   return `<div class="gm-sp">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}</span></div>`;
 }
 
@@ -421,15 +424,25 @@ export default function MapCanvas({
       ...points.filter(pinned).map((p) => ({ x: p.x, y: p.y, members: [p.item] })),
     ].filter((g) => !covers.some((c) => g.x > c.x0 && g.x < c.x1 && g.y > c.y0 && g.y < c.y1));
     const singles = groups.filter((g) => g.members.length === 1);
+    // 광고 핀끼리 겹치면: 앞 순번(목록 번호 → placeId)은 사진+이름, 겹치는 뒤 순번은 작은 사진 원만.
+    type Box = { x0: number; x1: number; y0: number; y1: number };
+    const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const adFull = new Map<PinGroup<Place>, { full: boolean; rank: number }>();
+    const adBoxes: Box[] = [];
+    singles
+      .filter((g) => g.members[0].partner === "ad")
+      .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
+      .forEach((g, rank) => {
+        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(g.members[0].placeName, 14) + 16, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
+        const full = !adBoxes.some((b) => overlaps(b, fullBox));
+        adFull.set(g, { full, rank });
+        adBoxes.push(full ? fullBox : { x0: g.x - SP_S / 2, x1: g.x + SP_S / 2, y0: g.y - SP_S / 2, y1: g.y + SP_S / 2 });
+      });
     // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
     const labelSide = new Map<PinGroup<Place>, true | "left">();
     if (tier === "near") {
       const taken: { x0: number; x1: number; y0: number; y1: number }[] = singles.map((s) => ({ x0: s.x - 8, x1: s.x + 8, y0: s.y - 8, y1: s.y + 8 }));
-      // 광고 사진 핀은 제 이름표를 늘 달고 있으니, 다른 이름표가 그 자리를 피하게 미리 잡아 둔다.
-      for (const s of singles) {
-        const sp = s.members[0];
-        if (sp.partner === "ad") taken.push({ x0: s.x - SP_D / 2, x1: s.x + SP_D / 2 + labelWidth(sp.placeName, 14) + 16, y0: s.y - SP_D / 2, y1: s.y + SP_D / 2 });
-      }
+      taken.push(...adBoxes); // 광고 핀 자리는 다른 이름표가 피한다
       const hits = (r: { x0: number; x1: number; y0: number; y1: number }) =>
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
       const order = [...singles].filter((s) => s.members[0].partner !== "ad").sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
@@ -477,11 +490,13 @@ export default function MapCanvas({
       }
       const place = g.members[0];
       if (place.partner === "ad") {
-        want.set(`s:${place.placeId}`, {
-          html: sponsorPinHtml(place),
-          ax: SP_D / 2,
-          ay: SP_D / 2,
-          z: 80, // 번호 핀(50~59) 위, 고른 핀(100) 아래
+        const { full, rank } = adFull.get(g) ?? { full: true, rank: 0 };
+        const d = full ? SP_D : SP_S;
+        want.set(`s:${place.placeId}:${full ? 1 : 0}`, {
+          html: sponsorPinHtml(place, full),
+          ax: d / 2,
+          ay: d / 2,
+          z: 90 - Math.min(rank, 29), // 번호 핀(50~59) 위, 고른 핀(100) 아래, 앞 순번이 위
           pos: new N.LatLng(place.coordinates[1], place.coordinates[0]),
           onClick: () => {
             onSelectPlaceRef.current(place.placeId);
