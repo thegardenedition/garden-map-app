@@ -59,21 +59,21 @@ export default function PlaceList({
                 height: row.size,
                 transform: `translateY(${row.start}px)`,
               }}
-              className="flex flex-col items-start justify-center border-b border-[#eef0ee] px-[18px] text-left transition-colors duration-150 active:bg-[#f4f6f4]"
+              className="flex flex-col items-start justify-center border-b border-[var(--line)] px-6 text-left transition-colors duration-150 active:bg-[#efece4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#EFEFEB] px-2.5 py-0.5 text-[12px] font-medium text-[#55554F]">
+                <span className="inline-flex items-center gap-1 text-[12px] text-[var(--fg-2)]">
                   {icon}
                   {subLabel?.label ?? ""}
                 </span>
                 {place.distanceM != null && (
-                  <span className="tp-num rounded-full bg-[#EFEFEB] px-2.5 py-0.5 text-[12px] text-[#0D0D0D]">
+                  <span className="text-[12px] tabular-nums text-[var(--fg-2)]">· 
                     {formatDistance(place.distanceM)}
                   </span>
                 )}
               </div>
-              <div className="tp-name text-[17px] text-[#0D0D0D]">{place.placeName}</div>
-              <div className="text-[12px] text-[#55554F]">{place.address}</div>
+              <div className="tp-name text-[18px] text-[var(--fg)]">{place.placeName}</div>
+              <div className="mt-0.5 text-[12px] text-[var(--fg-2)]">{place.address}</div>
             </button>
           );
         })}

@@ -136,14 +136,14 @@ export default function BottomSheet({
    * "바텀 시트"라는 인상이 계속 남아 어중간해 보인다. 그 상태에서만 각지게 바꿔서 하나의
    * 독립된 화면(페이지)처럼 보이게 한다. peek/half 로 돌아가면 다시 둥글어진다.
    */
-  const sheetRadius = snap === "full" ? "rounded-t-none" : "rounded-t-[26px]"; // [D안 12-20] 둥근 시트
+  const sheetRadius = ""; // [C안 12-20] 각진 종이 시트 — 둥글림 없음
 
   return (
     <motion.div
       // overflow-hidden 을 여기에 두지 않는다. floatingActions 는 시트 위쪽(bottom:100%)에
       // 놓이므로 여기서 자르면 통째로 사라진다. 둥근 모서리 클리핑은 아래 내용 상자가 맡는다.
       data-gm-sheet
-      className={`gpu absolute inset-x-0 bottom-0 z-[var(--z-bottom-sheet)] flex flex-col ${sheetRadius} bg-white shadow-[0_-16px_40px_-8px_rgba(0,0,0,0.10)] transition-[border-radius] duration-300`}
+      className={`gpu absolute inset-x-0 bottom-0 z-[var(--z-bottom-sheet)] flex flex-col ${sheetRadius} border-t border-[var(--fg)] bg-[var(--color-paper)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.12)] transition-[border-radius] duration-300`}
       style={{ height: "100dvh", y }}
       drag="y"
       dragListener={false}
@@ -182,7 +182,7 @@ export default function BottomSheet({
           onKeyDown={handleHandleKeyDown}
           aria-label={dragHandleLabel}
         >
-          <div className="h-[5px] w-9 rounded-full bg-[#d4d4cf]" />
+          <div className="h-[3px] w-8 bg-[var(--line)]" />
         </div>
         {children}
       </motion.div>

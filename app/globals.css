@@ -16,27 +16,20 @@
   font-weight: 45 920;
   font-display: swap;
 }
-/* [D안 스트리트 — 대표 12-20] 숫자 전용 글꼴(Space Grotesk, OFL). 건수·전화번호·거리에만 쓴다.
-   라인 시드 제목 글꼴은 D안에서 빠졌다(이름은 프리텐다드 800 으로). */
-@font-face {
-  font-family: 'Space Grotesk';
-  src: url('https://cdn.jsdelivr.net/fontsource/fonts/space-grotesk@latest/latin-700-normal.woff2') format('woff2');
-  font-weight: 700;
-  font-display: swap;
-}
 
 :root {
   /* [Color System] Magazine Green High-Contrast: 딥 블루 & 네온 옐로우 */
   /* [2단계 리뉴얼 12-18] 이름은 그대로 두고 값만 브랜드로 바꿨다 — deep-blue=브랜드 초록,
      neon-yellow=초록 위 강조(흰색). 라임·남색은 더 이상 쓰지 않는다. */
-  /* [D안 스트리트 — 대표 12-20, 매거진그린 가이드 제외 지시] 이름은 그대로, 값만 먹색으로. 강조는 형광 연두 한 점. */
-  --color-deep-blue: #0D0D0D;
-  --color-secondary-blur: #1C1C1C;
-  --color-lime: #D4FF3A;
-  /* 글자·선 색은 바탕에 따라 바뀐다 — 흰 바탕이 기본, 먹색 바탕(.on-ink) 안에서는 뒤집힌다. */
-  --fg: #0D0D0D;
-  --fg-2: #55554F;
-  --line: #E6E6E2;
+  /* [C안 도시 가이드북 — 대표 12-20, 매거진그린 가이드 제외 지시] 이름은 그대로, 값만 먹색으로.
+     종이색 바탕 + 먹색 글자 + 녹슨 붉은색(번호·고른 핀) 한 점. */
+  --color-deep-blue: #1A1A18;
+  --color-secondary-blur: #2A2A27;
+  --color-paper: #F7F5F0;
+  --color-accent: #A8402A; /* 종이 위 글자 5.6:1, 흰 글자 바탕으로도 5.9:1 */
+  --fg: #1A1A18;
+  --fg-2: #5C5F57; /* 종이 위 6.0:1 */
+  --line: #DEDAD0;
   --color-neon-yellow: #FFFFFF;
   --color-white: #FFFFFF;
   --color-muted: #A9BCB1;
@@ -91,8 +84,6 @@
   --color-muted: var(--color-muted);
 }
 
-.on-ink { --fg: #FFFFFF; --fg-2: #B4B4AE; --line: #2A2A2A; color: var(--fg); }
-
 html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -100,7 +91,7 @@ html {
 
 html, body {
   overscroll-behavior: none;
-  background: #EDEDEB; /* [D안 12-20] 둥근 시트 모서리 뒤로 지도와 같은 회색이 보이게 */
+  background: var(--color-paper);
   color: var(--color-white);
   font-family: var(--font-sans);
   /* 12-20 서체 점검: 한글은 낱말 단위로 줄을 바꾸고, 긴 주소·URL 은 칸 안에서 끊는다. */
@@ -116,14 +107,15 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 /* [서체 강약 — 대표 12-20 「이 디자인은 서체 강약이 핵심」] 아주 굵고 큰 것(이름·건수·전화)과
    가볍고 작은 것(라벨·주소·메타)만 둔다. 중간 굵기의 글자가 늘어나면 강약이 흐려진다. */
 .tp-title {
-  font-size: 32px;
-  font-weight: 860;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
   text-wrap: balance;
 }
 @media (min-width: 480px) {
-  .tp-title { font-size: 34px; }
+  .tp-title { font-size: 32px; }
 }
 .tp-body {
   font-size: 15px;
@@ -137,18 +129,20 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
   letter-spacing: 0;
   line-height: 1.4;
 }
-/* 업체 이름 — 카드·목록·상세가 같은 얼굴로 보이게 한 곳에서 정한다. 크기는 쓰는 곳이 정한다. */
+/* 업체 이름 — 카드·목록·상세가 같은 명조로 보이게 한 곳에서 정한다. 크기는 쓰는 곳이 정한다.
+   [서체 강약] 명조 600 의 이름·번호만 무겁고, 나머지는 프리텐다드 400~500 으로 가볍게 둔다. */
 .tp-name {
-  font-weight: 860;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
+  font-family: var(--font-serif), serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
 }
-/* 숫자(건수·전화·거리) — 자리 폭이 같은 그로테스크. 한글이 섞이면 프리텐다드로 넘어간다. */
+/* 「No. 01」, 건수 — 명조 숫자. 자리 폭을 고정해 넘길 때 흔들리지 않게. */
 .tp-num {
-  font-family: 'Space Grotesk', var(--font-sans);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif), serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
 }
 .tp-cta {
   font-size: 16px;

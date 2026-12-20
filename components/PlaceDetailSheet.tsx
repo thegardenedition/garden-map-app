@@ -50,7 +50,7 @@ export default function PlaceDetailSheet({
           <motion.div
             key="sheet"
             data-gm-detail-sheet
-            className="gpu on-ink absolute inset-x-2 bottom-2 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col overflow-hidden rounded-[26px] bg-[var(--color-deep-blue)] shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.35)]"
+            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col border-t border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.18)]"
             initial={{ y: "105%" }}
             animate={{ y: 0 }}
             exit={{ y: "105%" }}
@@ -69,18 +69,17 @@ export default function PlaceDetailSheet({
                 style={{ touchAction: "none", minHeight: 44 }}
                 onPointerDown={(e) => dragControls.start(e)}
               >
-                <div className="h-[5px] w-9 cursor-grab rounded-full bg-white/25 active:cursor-grabbing" />
+                <div className="h-[3px] w-8 cursor-grab bg-[var(--line)] active:cursor-grabbing" />
               </div>
               <button
                 onClick={onClose}
                 aria-label="닫기"
-                className="absolute right-2 top-0 flex h-11 w-11 items-center justify-center text-white"
+                className="absolute right-3 top-0 flex h-11 items-center px-2 text-[13px] text-[var(--fg-2)] underline underline-offset-4"
               >
-                {/* 보이는 네모는 28px 그대로, 누르는 영역만 44px */}
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-[13px]">✕</span>
+                닫기
               </button>
             </div>
-            <div className="overflow-y-auto px-5 pb-6">
+            <div className="overflow-y-auto px-6 pb-7">
               <DetailContent place={place} region={region} />
             </div>
           </motion.div>

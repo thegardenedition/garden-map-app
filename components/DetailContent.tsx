@@ -46,20 +46,20 @@ function InfoRow({
   href?: string | null;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 border-b border-[var(--line)] py-2 text-[13px] last:border-b-0">
-      {/* [D안 12-20] 줄마다 붙던 회색 아이콘은 뺐다 — 라벨이 이미 말한다. */}
-      <span className="w-16 flex-shrink-0 pt-px text-[12px] font-normal text-[var(--fg-2)]">{label}</span>
+    <div className="flex min-w-0 items-baseline gap-3 py-[5px] text-[14px] leading-[1.5]">
+      {/* 12-20: 줄마다 붙던 회색 아이콘·가로줄은 뺐다 — 라벨과 여백이 이미 말한다. */}
+      <span className="w-16 flex-shrink-0 text-[12px] text-[var(--fg-2)]">{label}</span>
       {href ? (
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 flex-1 break-words font-semibold text-[var(--fg)] underline underline-offset-2"
+          className="min-w-0 flex-1 break-words text-[var(--fg)] underline decoration-[var(--line)] underline-offset-4"
         >
           {value}
         </a>
       ) : (
-        <span className={`min-w-0 flex-1 break-words ${muted ? "font-normal text-[var(--fg-2)]" : "font-semibold text-[var(--fg)]"}`}>{value || "정보없음"}</span>
+        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[var(--fg-2)]" : "text-[var(--fg)]"}`}>{value || "—"}</span>
       )}
     </div>
   );
@@ -116,12 +116,18 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
   return (
     <div>
-      <span className="tp-caption mb-3 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--fg)] px-3 py-1 text-[var(--fg)]">
-        <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={14} />
-        {place.categoryDepth2 && subDef?.label}
-      </span>
-      <h3 className="tp-title mb-1.5 break-words text-[var(--fg)]">{place.placeName}</h3>
-      <p className="mb-3 break-words text-[14px] font-normal leading-[1.5] text-[var(--fg-2)]">{place.address}</p>
+      {/* [C안 가이드북 12-20] 머리말 한 줄(분야 — 구) → 명조 이름 → 짧은 먹줄 → 정보. 상자·알약 없이 글자와 여백으로만. */}
+      <p className="flex items-baseline gap-2 text-[12px] text-[var(--fg-2)]">
+        <span className="tp-name text-[13px] text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
+        <span aria-hidden="true">—</span>
+        <span>{place.address.split(" ")[1] ?? ""}</span>
+      </p>
+      <h3 className="tp-title mt-2 break-words text-[var(--fg)]">{place.placeName}</h3>
+      <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
+      <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
+        <span className="w-16 flex-shrink-0 text-[12px] text-[var(--fg-2)]">주소</span>
+        <span className="min-w-0 flex-1 break-words">{place.address}</span>
+      </p>
 
       {place.source === "registry" ? (
         /* [대장 출처] 한국수목원정원관리원이 직접 관리하는 값이라 외부에 다시 물어볼 필요가 없다.
@@ -225,33 +231,34 @@ export default function DetailContent({ place, region }: { place: Place; region:
       )}
 
       {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
-      {/* [D안 12-20] 전화가 주인공 — 형광 연두 한 줄에 번호까지. 길찾기는 그 아래 테두리 알약. */}
-      <div className="mt-4 flex flex-col gap-2">
+      {/* [C안 12-20] 가는 먹줄 위에 행동 한 줄: 먹색 「전화하기」 하나만 칠하고, 길찾기는 밑줄 글자. */}
+      <div className="mt-6 flex items-center gap-6 border-t border-[var(--fg)] pt-4">
         {tel && (
           <a
             href={`tel:${tel}`}
-            className="flex h-14 items-center justify-between rounded-full bg-[var(--color-lime)] px-5 text-[16px] font-extrabold text-[#0D0D0D]"
+            className="flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[15px] font-semibold text-[var(--color-paper)]"
           >
-            전화 걸기
-            <span className="tp-num text-[14px]">{tel}</span>
+            전화하기
           </a>
         )}
         <a
           href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
           target="_blank"
           rel="noopener noreferrer"
-          className={`flex items-center justify-center rounded-full text-[15px] ${
-            tel ? "h-12 border-[1.5px] border-[var(--fg)] font-medium text-[var(--fg)]" : "h-14 bg-[var(--color-lime)] font-extrabold text-[#0D0D0D]"
-          }`}
+          className={
+            tel
+              ? "flex h-12 items-center text-[15px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
+              : "flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[15px] font-semibold text-[var(--color-paper)]"
+          }
         >
           길찾기
         </a>
       </div>
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
         {(place.homepageDirect || naverHomepage.data) && (
           <a
-            className="tp-caption rounded-full border-[1.5px] border-[var(--fg)] px-4 py-2.5 text-[var(--fg)]"
+            className="py-2 text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
             href={place.homepageDirect || naverHomepage.data!}
             target="_blank"
             rel="noopener noreferrer"
@@ -266,7 +273,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             네이버 단독 결과는 이 값이 없어 버튼 자체가 안 뜬다. */}
         {place.homepage && (
           <a
-            className="tp-caption rounded-full border-[1.5px] border-[var(--fg)] px-4 py-2.5 text-[var(--fg)]"
+            className="py-2 text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
             href={place.homepage}
             target="_blank"
             rel="noopener noreferrer"
@@ -291,7 +298,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => setLeadModalOpen(true)}
-          className="tp-cta sticky bottom-0 mt-5 w-full rounded-full bg-[var(--color-lime)] py-3.5 text-[#0D0D0D]"
+          className="tp-cta sticky bottom-0 mt-5 w-full bg-[var(--fg)] py-3.5 text-[var(--color-paper)]"
         >
           믿을 수 있는 정원전문가 찾기
         </motion.button>
@@ -301,7 +308,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
           href="https://chgreen.co.kr/gardend/gd_list.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="tp-cta sticky bottom-0 mt-5 block w-full rounded-full bg-[var(--color-lime)] py-3.5 text-center text-[#0D0D0D]"
+          className="tp-cta sticky bottom-0 mt-5 block w-full bg-[var(--fg)] py-3.5 text-center text-[var(--color-paper)]"
         >
           나만의 정원전문가 찾기 ↗
         </motion.a>

@@ -266,11 +266,11 @@ export const PIN_NATURAL: Record<SubId, string> = {
   garden: "#ad7f00",
 };
 export const PIN_NATURAL_PROJECT = "#7a5ea0"; // 붓꽃
-export const PIN_PICKED = "#D4FF3A"; // [D안 12-20] 형광 연두 — 고른 핀 (예전 단풍 #b93e28)
-export const PIN_INK = "#0D0D0D";
+export const PIN_PICKED = "#A8402A"; // [C안 12-20] 녹슨 붉은색 — 고른 핀 (예전 단풍 #b93e28)
+export const PIN_INK = "#1A1A18";
 
 export function naturalPinColor(group: GroupId, sub?: SubId | null): string {
-  // [D안 12-20] 핀은 모두 먹색 한 가지 — 분야는 핀 속 그림이 말한다. 분야색으로 되돌리려면 아래 줄을 살린다.
+  // [12-20 D·C안] 핀은 모두 먹색 한 가지 — 분야는 핀 속 그림이 말한다. 분야색으로 되돌리려면 아래 줄을 살린다.
   void group; void sub; return PIN_INK;
   // return (sub && PIN_NATURAL[sub]) || PIN_NATURAL[GROUP_FALLBACK[group]] || PIN_NATURAL.general;
 }

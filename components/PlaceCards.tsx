@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { CategoryIcon } from "@/lib/icons";
 import { kakaoDirLink } from "@/lib/api";
 
 // shortcut: 카드는 앞에서부터 40장만 그린다(가로 넘기기라 그 뒤는 거의 안 본다). 전부 봐야 하면 「목록」.
@@ -38,7 +37,7 @@ export default function PlaceCards({
     report();
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-3" style={{ scrollPaddingInline: 16 }}>
+    <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-3" style={{ scrollPaddingInline: 24 }}>
       {shown.map((place, i) => {
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
         const region = place.address.split(" ").slice(0, 2).join(" ");
@@ -46,34 +45,32 @@ export default function PlaceCards({
         return (
           <article
             key={place.placeId}
-            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start overflow-hidden rounded-[22px] border-2 border-[#0D0D0D] bg-white"
+            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start border-t border-[var(--fg)] bg-[var(--color-paper)]"
           >
             {place.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={place.photoUrl} alt="" loading="lazy" className="w-[96px] flex-shrink-0 object-cover" />
             )}
-            <div className="flex min-w-0 flex-1 flex-col p-3.5">
+            <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="flex items-center gap-1 text-[12px] font-medium text-[#55554F]">
-                  <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} />
+                <span className="flex items-baseline gap-2 text-[12px] text-[var(--fg-2)]">
+                  <span className="tp-num text-[13px] text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
                   {subLabel}
-                  <span className="tp-num ml-auto text-[#55554F]">
-                    {i + 1} / {places.length}
-                  </span>
+                  <span className="ml-auto tabular-nums">{places.length}곳 중</span>
                 </span>
-                <span className="tp-name mt-1.5 block truncate text-[22px] text-[#0D0D0D]">
+                <span className="tp-name mt-1.5 block truncate text-[22px] text-[var(--fg)]">
                   {place.placeName}
                 </span>
-                <span className="block truncate text-[13px] text-[#55554F]">
+                <span className="mt-0.5 block truncate text-[13px] text-[var(--fg-2)]">
                   {region}
                   {place.distanceM != null && ` · ${formatDistance(place.distanceM)}`}
                 </span>
               </button>
-              <div className="mt-2.5 flex gap-1.5">
+              <div className="mt-3 flex items-center gap-5">
                 {tel && (
                   <a
                     href={`tel:${tel}`}
-                    className="flex h-11 flex-1 items-center justify-center rounded-full bg-[var(--color-lime)] text-[14px] font-extrabold text-[#0D0D0D]"
+                    className="flex h-11 items-center justify-center bg-[var(--fg)] px-5 text-[14px] font-semibold text-[var(--color-paper)]"
                   >
                     전화
                   </a>
@@ -82,9 +79,11 @@ export default function PlaceCards({
                   href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex h-11 flex-1 items-center justify-center rounded-full text-[14px] ${
-                    tel ? "border-[1.5px] border-[#0D0D0D] font-medium text-[#0D0D0D]" : "bg-[var(--color-lime)] font-extrabold text-[#0D0D0D]"
-                  }`}
+                  className={
+                    tel
+                      ? "flex h-11 items-center text-[14px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
+                      : "flex h-11 items-center justify-center bg-[var(--fg)] px-5 text-[14px] font-semibold text-[var(--color-paper)]"
+                  }
                 >
                   길찾기
                 </a>

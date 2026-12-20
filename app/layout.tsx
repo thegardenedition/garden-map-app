@@ -1,7 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { MotionConfig } from "framer-motion";
+import { Hahmlet } from "next/font/google";
 import QueryProvider from "@/components/QueryProvider";
 import "./globals.css";
+
+// [C안 도시 가이드북 — 대표 12-20] 업체 이름·건수·번호에 쓰는 명조. 한글 조각은 필요할 때만 내려받는다(preload 끔).
+const serif = Hahmlet({ subsets: ["latin"], preload: false, display: "swap", variable: "--font-serif" });
 
 export const metadata: Metadata = {
   title: "정원·조경 지도 | GARDEN MAP",
@@ -15,12 +19,12 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#06107D",
+  themeColor: "#F7F5F0",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className="h-full">
+    <html lang="ko" className={`h-full ${serif.variable}`}>
       <body className="h-full">
         {/* [reduced-motion — 2026-09-19] globals.css의 CSS 미디어쿼리는 animation/transition
             "속성"만 짧게 만든다. Framer Motion 애니메이션은 그 속성을 쓰지 않고 자체 엔진으로

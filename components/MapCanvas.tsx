@@ -48,7 +48,7 @@ const TIER_NEAR_ZOOM = 15;
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
 const PIN_W_SELECTED = 40;
-const BRAND = "#0D0D0D"; // [D안 12-20] 먹색
+const BRAND = "#1A1A18"; // [C안 12-20] 먹색
 
 function isTouchCapable(): boolean {
   if (typeof window === "undefined") return false;
@@ -68,13 +68,13 @@ const PIN_CSS = `
 .gm-pn{position:relative;cursor:pointer;line-height:0}
 .gm-pn svg{display:block;transition:transform 120ms ease-out;transform-origin:50% 93%}
 .gm-lb{position:absolute;left:calc(100% + 2px);top:5px;white-space:nowrap;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:-.01em;color:${BRAND};text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
-.gm-on .gm-lb{top:0;left:calc(100% + 4px);font-size:14px;font-weight:800;letter-spacing:-.02em;background:${PIN_PICKED};color:${PIN_INK};border:2px solid ${PIN_INK};border-radius:999px;padding:5px 11px;text-shadow:none}
+.gm-on .gm-lb{top:2px;left:calc(100% + 4px);font:600 15px/1.3 var(--font-serif),serif;letter-spacing:-.02em;background:#F7F5F0;color:${PIN_INK};border:1px solid ${PIN_INK};padding:4px 9px;text-shadow:none}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);max-width:260px;background:#fff;color:#111;padding:9px 12px;font:12.5px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#5b6660;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 @media (hover:hover) and (pointer:fine){.gm-pn:hover svg{transform:scale(1.15)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
-.gm-cl{display:grid;place-items:center;border-radius:999px;padding:0 8px;box-sizing:border-box;background:${BRAND};color:#fff;font:700 13px 'Space Grotesk',Pretendard,sans-serif;box-shadow:0 0 0 2px #fff}
+.gm-cl{display:grid;place-items:center;border-radius:50%;background:${BRAND};color:#F7F5F0;font:600 12px var(--font-serif),serif;font-variant-numeric:lining-nums;box-shadow:0 0 0 2px #F7F5F0}
 .gm-on{animation:gmPinDrop .48s cubic-bezier(.34,1.56,.64,1) both;transform-origin:50% 100%}
 @keyframes gmPinDrop{0%{transform:translateY(-26px) scale(.4);opacity:0}55%{transform:translateY(0) scale(1.14);opacity:1}75%{transform:scale(.94)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-pn svg{transition:none}}
@@ -86,7 +86,7 @@ function pinHtml(place: Place, width: number, opts: { label: boolean; selected: 
   const meta = [sub, formatDistance(place.distanceM), place.address].filter(Boolean).join(" · ");
   return (
     `<div class="gm-pn${opts.selected ? " gm-on" : ""}">` +
-    rhythmPinSvg(color, iconPathFor(place.categoryDepth1, place.categoryDepth2), width, opts.selected ? PIN_INK : "#fff") +
+    rhythmPinSvg(color, iconPathFor(place.categoryDepth1, place.categoryDepth2), width) +
     (opts.label || opts.selected ? `<span class="gm-lb">${esc(place.placeName)}</span>` : "") +
     `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
     "</div>"
@@ -101,7 +101,7 @@ function clusterHtml(count: number): { html: string; hit: number } {
   const size = clusterSize(count);
   const hit = Math.max(44, size); // 보이는 원보다 누르는 영역을 넉넉히(44px 이상)
   return {
-    html: `<div class="gm-cl-hit" style="width:${hit}px;height:${hit}px"><div class="gm-cl" style="min-width:${size}px;height:${Math.min(size, 30)}px">${count}</div></div>`,
+    html: `<div class="gm-cl-hit" style="width:${hit}px;height:${hit}px"><div class="gm-cl" style="width:${size}px;height:${size}px">${count}</div></div>`,
     hit,
   };
 }
