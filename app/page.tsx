@@ -26,7 +26,7 @@ import { useIsDesktop } from "@/lib/useIsDesktop";
 import { SHOW_PROJECTS } from "@/lib/exposure";
 import { fetchNaverHomepage, fetchTourIntro, haversineMeters } from "@/lib/api";
 import type { Place } from "@/lib/types";
-import { GROUP_LABEL } from "@/lib/types";
+import { GROUP_LABEL, isSameOperator } from "@/lib/types";
 
 /*
  * [위치 옵션 — 기본값을 쓰면 안 되는 이유]
@@ -271,7 +271,8 @@ export default function Page() {
   const loadBar = mapBusy ? <div aria-hidden="true" className="gm-loadbar pointer-events-none absolute inset-x-0 h-0.5 overflow-hidden" /> : null;
 
   const places: Place[] = useMemo(() => {
-    const list = rawPlaces ?? [];
+    // [법무·대표 12-20] 채널그린은 매거진그린과 같은 사업자 — 「같은 운영사」 표시 없이는 낼 수 없고 대표가 표시를 원치 않아 목록·핀·검색에서 뺀다.
+    const list = (rawPlaces ?? []).filter((p) => !isSameOperator(p));
     if (!activeGroup) return list;
     return list.filter((p) => p.categoryDepth1 === activeGroup && (!activeSub || p.categoryDepth2 === activeSub));
   }, [rawPlaces, activeGroup, activeSub]);
