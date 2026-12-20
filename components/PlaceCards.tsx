@@ -58,7 +58,7 @@ export default function PlaceCards({
                 <span className="flex items-center gap-1 text-[11.5px] font-semibold" style={{ color }}>
                   <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} color={color} />
                   {subLabel}
-                  <span className="ml-auto font-normal text-[#8a948e]">
+                  <span className="ml-auto font-normal text-[#5b6660]">
                     {i + 1} / {places.length}
                   </span>
                 </span>

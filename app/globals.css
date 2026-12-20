@@ -127,6 +127,11 @@ html, body {
   letter-spacing: -0.01em;
 }
 
+/* [눌림 반응 — 12-20 디자인 검사] 손가락이 닿는 순간 바로 옅어진다. 브라우저 회색 번쩍임은 끄고 이걸로 대신한다.
+   :where 라 우선순위 0 — 컴포넌트에 따로 active: 를 준 곳은 그쪽이 이긴다. */
+* { -webkit-tap-highlight-color: transparent; }
+:where(button, a[href], [role="button"]):not(:disabled):active { opacity: 0.7; }
+
 /* 스크롤바 숨김 (2-Depth 필터 칩 가로 스와이프용) */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

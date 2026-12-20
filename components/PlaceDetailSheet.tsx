@@ -59,7 +59,7 @@ export default function PlaceDetailSheet({
             dragListener={false}
             dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.5 }}
+            dragElastic={{ top: 0, bottom: 1 }} // 아래로는 손가락을 1:1로 따라온다
             onDragEnd={handleDragEnd}
           >
             <div className="relative flex-shrink-0" style={{ minHeight: 32 }}>
@@ -74,9 +74,10 @@ export default function PlaceDetailSheet({
               <button
                 onClick={onClose}
                 aria-label="닫기"
-                className="absolute right-3.5 top-1 flex h-7 w-7 items-center justify-center bg-[#eef2ef] text-[13px] text-[var(--color-deep-blue)]"
+                className="absolute right-2 top-0 flex h-11 w-11 items-center justify-center text-[var(--color-deep-blue)]"
               >
-                ✕
+                {/* 보이는 네모는 28px 그대로, 누르는 영역만 44px */}
+                <span className="flex h-7 w-7 items-center justify-center bg-[#eef2ef] text-[13px]">✕</span>
               </button>
             </div>
             <div className="overflow-y-auto px-5 pb-6">

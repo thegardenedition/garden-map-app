@@ -35,7 +35,7 @@ export default function SearchSuggestDropdown({
     >
       {categories.length > 0 && (
         <div className="px-1.5 py-1">
-          <div className={["tp-caption px-2.5 pb-1", isDark ? "text-white/40" : "text-[#8a948e]"].join(" ")}>분류</div>
+          <div className={["tp-caption px-2.5 pb-1", isDark ? "text-white/40" : "text-[#5b6660]"].join(" ")}>분류</div>
           {categories.map((label) => (
             <button
               key={label}
@@ -56,7 +56,7 @@ export default function SearchSuggestDropdown({
       )}
       {recent.length > 0 && (
         <div className="px-1.5 py-1">
-          <div className={["tp-caption px-2.5 pb-1", isDark ? "text-white/40" : "text-[#8a948e]"].join(" ")}>최근 검색어</div>
+          <div className={["tp-caption px-2.5 pb-1", isDark ? "text-white/40" : "text-[#5b6660]"].join(" ")}>최근 검색어</div>
           {recent.map((term) => (
             <button
               key={term}

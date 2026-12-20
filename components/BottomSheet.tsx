@@ -109,7 +109,10 @@ export default function BottomSheet({
     if (velocity > 500) closestIdx = Math.max(closestIdx - 1, 0);
     else if (velocity < -500) closestIdx = Math.min(closestIdx + 1, SNAP_ORDER.length - 1);
 
-    onSnapChange(SNAP_ORDER[closestIdx]);
+    const target = SNAP_ORDER[closestIdx];
+    // 같은 스냅이면 상태가 안 바뀌어 위 effect 가 안 돈다 — 직접 되돌린다(12-20: 조금 끌고 놓으면 중간에 멈추던 고장).
+    if (target === snap) animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300 });
+    onSnapChange(target);
   }
 
   // [손잡이 키보드 접근성 — 2026-09-09] 화살표로 한 단계씩, Enter/Space 로는 탭과 같은 동작.

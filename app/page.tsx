@@ -678,7 +678,7 @@ export default function Page() {
         <div className="flex flex-shrink-0 items-center gap-2 px-[18px] pb-1.5">
           <span className="tp-caption min-w-0 truncate text-[var(--color-deep-blue)]">
             {statusLabel}
-            <span className="ml-1.5 text-[11px] font-normal text-[#8a948e]">
+            <span className="ml-1.5 text-[11px] font-normal text-[#5b6660]">
               {isFetchingResults ? "검색 중..." : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
             </span>
           </span>
