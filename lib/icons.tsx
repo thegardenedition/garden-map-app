@@ -266,7 +266,7 @@ export const PIN_NATURAL: Record<SubId, string> = {
   garden: "#ad7f00",
 };
 export const PIN_NATURAL_PROJECT = "#7a5ea0"; // 붓꽃
-export const PIN_PICKED = "#A8402A"; // [C안 12-20] 녹슨 붉은색 — 고른 핀 (예전 단풍 #b93e28)
+export const PIN_PICKED = "#B8436A"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
 export const PIN_INK = "#0F2E20";
 
 export function naturalPinColor(group: GroupId, sub?: SubId | null): string {
