@@ -51,7 +51,7 @@ export default function PlaceList({
   }
 
   return (
-    <div ref={parentRef} className="flex-1 overflow-y-auto">
+    <div ref={parentRef} className="thin-scroll flex-1 overflow-y-auto">
       <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
         {virtualizer.getVirtualItems().map((row) => {
           const place = places[row.index];
@@ -100,7 +100,7 @@ export default function PlaceList({
             </button>
             {/* 12-20 점검: 목록에서도 상세를 열지 않고 바로 전화 */}
             {tel && (
-              <a href={`tel:${tel}`} aria-label={`${place.placeName} 전화`} className="flex h-11 flex-shrink-0 items-center border border-[var(--fg)] px-3.5 text-[13px] font-semibold text-[var(--fg)]">
+              <a href={`tel:${tel}`} aria-label={`${place.placeName} 전화`} className="flex h-11 flex-shrink-0 items-center px-2 text-[14px] font-semibold text-[var(--fg)] underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--fg)]">
                 전화
               </a>
             )}

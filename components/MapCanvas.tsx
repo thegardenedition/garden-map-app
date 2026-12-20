@@ -80,8 +80,9 @@ const PIN_CSS = `
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
 /* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
    테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상은 테두리를 굵게. 먹색 채움은 카드 번호 네모(.gm-no)에 양보한다 — 둘이 헷갈리지 않게. */
-.gm-cl{display:grid;place-items:center;border-radius:50%;background:#F7F5F0;color:${BRAND};border:1.5px solid ${BRAND};box-sizing:border-box;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(15,46,32,.22)}
-.gm-cl.gm-cl-l{border-width:2.5px;font-size:14px}
+.gm-cl{display:grid;place-items:center;border-radius:50%;background:rgba(247,245,240,.94);color:#56625A;border:1px solid rgba(15,46,32,.28);box-sizing:border-box;font:600 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(15,46,32,.12)}
+/* [12-20 디자인 점검] 묶음 원은 배경으로 물러나고 고른 핀만 앞에 — 100곳 이상만 먹색으로 한 단계 세운다 */
+.gm-cl.gm-cl-l{color:${BRAND};border:1.5px solid ${BRAND};font-weight:700;font-size:13px}
 .gm-on{animation:gmPinDrop .42s cubic-bezier(.34,1.56,.64,1) both}
 @keyframes gmPinDrop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-dt{transition:none}}
@@ -108,7 +109,7 @@ function pinHtml(place: Place, opts: { label: boolean; selected: boolean; n?: nu
 const PIN_HALF = 13;
 // 개수가 많아도 56px 에서 멈춘다 — 휴대폰에서 원 하나가 화면을 덮지 않게.
 // 12-20: 크기는 세 단계만(10 미만·100 미만·그 이상) — 매끈한 비례보다 한눈에 구별된다.
-const clusterSize = (count: number) => (count < 10 ? 28 : count < 100 ? 34 : 42);
+const clusterSize = (count: number) => (count < 10 ? 24 : count < 100 ? 30 : 40);
 
 function clusterHtml(count: number): { html: string; hit: number } {
   const size = clusterSize(count);
@@ -270,7 +271,7 @@ export default function MapCanvas({
       logoControlOptions: { position: N.Position.BOTTOM_LEFT },
       mapDataControl: false,
       zoomControl: onDesktop,
-      zoomControlOptions: { position: N.Position.RIGHT_CENTER },
+      zoomControlOptions: { position: N.Position.RIGHT_CENTER, style: N.ZoomControlStyle.SMALL }, // 파란 막대 대신 +/− 두 단추
       scrollWheel: !(onDesktop && !isTouchCapable()),
     });
     mapRef.current = map;

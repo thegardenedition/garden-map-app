@@ -181,3 +181,6 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
     transition-duration: 0.01ms !important;
   }
 }
+
+/* [12-20 디자인 점검] PC 목록 스크롤 막대 — 윈도우 기본 회색 막대 대신 얇은 선 */
+.thin-scroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent}

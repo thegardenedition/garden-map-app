@@ -265,7 +265,7 @@ export const PIN_NATURAL: Record<SubId, string> = {
   natural_park: "#ad7f00",
   garden: "#ad7f00",
 };
-export const PIN_NATURAL_PROJECT = "#7a5ea0"; // 붓꽃
+export const PIN_NATURAL_PROJECT = "#0F2E20"; // [12-20 디자인 점검] 보라(붓꽃) → 먹색 초록. 프로젝트는 문서 모양으로 구별한다
 export const PIN_PICKED = "#B8436A"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
 export const PIN_INK = "#0F2E20";
 

@@ -142,9 +142,9 @@ export default function Sidebar({
         <button
           onClick={onNearby}
           disabled={locating}
-          className="mt-2 flex w-full items-center justify-center gap-1.5 border border-[var(--fg)] py-2.5 text-[14px] font-semibold text-[var(--fg)] transition-colors hover:bg-[var(--fg)] hover:text-[var(--color-paper)] disabled:opacity-50"
+          className="mt-1 flex h-10 items-center gap-1.5 text-[14px] text-[var(--fg)] underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--fg)] disabled:opacity-50"
         >
-          <InfoIcon name="pin" size={18} /> 내 주변에서 찾기
+          <InfoIcon name="pin" size={16} /> 내 주변에서 찾기
         </button>
       </div>
 
