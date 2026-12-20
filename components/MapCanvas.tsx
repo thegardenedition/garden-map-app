@@ -51,6 +51,7 @@ const TIER_NEAR_ZOOM = 14; // 12-20: 15→14 — 첫 화면(줌 14)부터 이름
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
 const PINNED_NUMBERS = 10;
+const AD_RING = "#8FB07A"; // 광고 핀 바깥 테(연두) — 대표 12-20 선택
 const EMPTY_IDS: string[] = [];
 const BRAND = "#0F2E20"; // [12-20] 아주 짙은 초록(대표 지시, 먹색 대체)
 
@@ -78,11 +79,11 @@ const PIN_CSS = `
 .gm-lb{position:absolute;left:calc(50% + var(--r) + 5px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0;pointer-events:none}
 .gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px;border-radius:999px;text-shadow:none}
 .gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 5px)}
-.gm-sp{position:relative;display:flex;align-items:center;gap:5px;cursor:pointer}
-.gm-sp-ph{position:relative;z-index:1;flex:none;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid #F7F5F0;box-shadow:0 2px 5px rgba(15,46,32,.3);background:${PIN_INK} center/cover no-repeat;display:grid;place-items:center;color:#F7F5F0;font:700 15px/1 Pretendard,sans-serif}
+.gm-sp{position:relative;display:flex;align-items:center;gap:9px;cursor:pointer}
+/* [대표 12-20 「연두 겹테」] 광고 핀은 그림 없이 테두리로만 — 종이색 얇은 테 + 바깥 연두 테. 연두(AD_RING)는 지도에서 광고에만 쓴다. */
+.gm-sp-ph{position:relative;z-index:1;flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #F7F5F0,0 0 0 4.5px ${AD_RING},0 3px 8px 3px rgba(15,46,32,.22);background:${PIN_INK} center/cover no-repeat}
 .gm-sp-tx{white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0}
-.gm-sp-c .gm-sp-ph{width:30px;height:30px;font-size:12px}
-.gm-sp .gm-sp-none{width:22px;height:22px;margin:9px}
+.gm-sp-c .gm-sp-ph{width:26px;height:26px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -151,13 +152,13 @@ function saveLastView(lat: number, lng: number, z: number) {
   }
 }
 
-const SP_D = 40;
-const SP_S = 30; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
+const SP_D = 36;
+const SP_S = 26; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
 function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
-    : `<span class="gm-sp-ph gm-sp-none"></span>`; // [대표 12-20 「그가 거슬려」] 사진이 없으면 글자 없이 작은 먹색 원 — 광고 계약 때 사진을 받는다
+    : `<span class="gm-sp-ph"></span>`; // 사진이 없으면 글자 없이 먹색 원(연두 겹테는 그대로)
   // [대표 12-20 「네이버처럼 최소로」] 지도 핀은 사진 모양으로만 구별, 글자 표시는 목록·상세의 작은 「광고」 상자와 화면 읽기용 이름표에만.
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
@@ -476,10 +477,10 @@ export default function MapCanvas({
       .filter((g) => g.members[0].partner === "ad")
       .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
       .forEach((g, rank) => {
-        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + (isDesktopRef.current ? labelWidth(shortName(g.members[0].placeName), 12) + 8 : 0), y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
+        const fullBox = { x0: g.x - (SP_D / 2 + 5), x1: g.x + (SP_D / 2 + 5) + (isDesktopRef.current ? labelWidth(shortName(g.members[0].placeName), 12) + 4 : 0), y0: g.y - (SP_D / 2 + 5), y1: g.y + (SP_D / 2 + 5) };
         const full = !adBoxes.some((b) => overlaps(b, fullBox));
         adFull.set(g, { full, rank });
-        adBoxes.push(full ? fullBox : { x0: g.x - SP_S / 2, x1: g.x + SP_S / 2, y0: g.y - SP_S / 2, y1: g.y + SP_S / 2 });
+        adBoxes.push(full ? fullBox : { x0: g.x - (SP_S / 2 + 5), x1: g.x + (SP_S / 2 + 5), y0: g.y - (SP_S / 2 + 5), y1: g.y + (SP_S / 2 + 5) });
       });
     // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
     const labelSide = new Map<PinGroup<Place>, true | "left">();
