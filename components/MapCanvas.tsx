@@ -81,10 +81,9 @@ const PIN_CSS = `
 .gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 5px)}
 .gm-sp{position:relative;display:flex;align-items:center;gap:9px;cursor:pointer}
 /* [대표 12-20 「연두 겹테」] 광고 핀은 그림 없이 테두리로만 — 종이색 얇은 테 + 바깥 연두 테. 연두(AD_RING)는 지도에서 광고에만 쓴다. */
-.gm-sp-ph{position:relative;z-index:1;flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #F7F5F0,0 0 0 4.5px ${AD_RING},0 3px 8px 3px rgba(15,46,32,.22);background:${PIN_INK} center/cover no-repeat}
+.gm-sp-ph{position:relative;z-index:1;flex:none;width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 2px #F7F5F0,0 0 0 4px ${AD_RING},0 3px 8px 3px rgba(15,46,32,.22);background:${PIN_INK} center/cover no-repeat}
 .gm-sp-tx{white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0}
-.gm-sp-c .gm-sp-ph{width:26px;height:26px}
-.gm-sp-ad{display:block;font-weight:500;letter-spacing:.04em;color:#56625A}
+.gm-sp-c .gm-sp-ph{width:22px;height:22px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -158,8 +157,8 @@ function saveLastView(lat: number, lng: number, z: number) {
   }
 }
 
-const SP_D = 36;
-const SP_S = 26; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
+const SP_D = 30;
+const SP_S = 22; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
 function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
@@ -169,7 +168,7 @@ function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
   // [12-20 「핀 지저분」] 알약 테두리를 걷고 다른 이름표와 같은 12px 글자로 — 광고가 1위 핀보다 세 보이지 않게, 구별은 사진이.
-  return `<div class="gm-sp" aria-label="${label}">${ph}${named ? `<span class="gm-sp-tx">${esc(shortName(place.placeName))}<span class="gm-sp-ad">AD</span></span>` : ""}</div>`; // [대표 12-20 법무 1번, PC만] 이름 밑 한 단어 — 대표 지시로 「AD」
+  return `<div class="gm-sp" aria-label="${label}">${ph}${named ? `<span class="gm-sp-tx">${esc(shortName(place.placeName))}</span>` : ""}</div>`; // [대표 12-20 「네이버와 동일」] 네이버 광고 핀처럼 글자 없이 생김새(겹테)로만 구별, 크기는 일반 핀보다 조금 큰 정도
 }
 
 const PIN_HALF = 13;
