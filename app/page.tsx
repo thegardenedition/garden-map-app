@@ -459,7 +459,9 @@ export default function Page() {
 
   // 핀 번호 = 카드 번호(No. 01…). 카드가 안 보일 땐 번호도 없다. PlaceCards 의 MAX_CARDS(40)와 맞춘다.
   // 12-20 점검 3: 상세가 열려 카드가 가려졌을 때는 번호도 거둔다(뜻 없는 「03」이 남지 않게).
-  const cardIds = useMemo(() => (cardsShown && !selectedPlaceId ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [cardsShown, selectedPlaceId, cardPlaces]);
+  // PC 는 카드 대신 사이드바 목록이 같은 순서·같은 번호를 단다.
+  const numberedShown = isDesktop ? hasSearched && !isLoading && places.length > 0 : cardsShown;
+  const cardIds = useMemo(() => (numberedShown && !selectedPlaceId ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [numberedShown, selectedPlaceId, cardPlaces]);
 
   const mapCanvas = (
     <MapCanvas
@@ -490,7 +492,7 @@ export default function Page() {
           onSubmit={runSearch}
           onNearby={handleNearby}
           locating={locating}
-          places={places}
+          places={cardPlaces}
           hasSearched={hasSearched}
           isLoading={isLoading}
           isFetching={isFetchingResults}

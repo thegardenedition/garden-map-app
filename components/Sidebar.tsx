@@ -172,7 +172,7 @@ export default function Sidebar({
 
       <div className="flex flex-1 flex-col overflow-hidden">
         {selectedPlace ? (
-          <div className="flex-1 overflow-y-auto px-5 pt-5 pb-6">
+          <div className="flex-1 overflow-y-auto px-6 pt-5 pb-6">
             <button
               onClick={onClosePlace}
               className="tp-meta mb-4 inline-flex items-center gap-1 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
@@ -182,7 +182,7 @@ export default function Sidebar({
             <DetailContent place={selectedPlace} region={region} />
           </div>
         ) : (
-          <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} searchTerm={emptyTerm} filterLabel={activeGroupLabel} onClearFilter={onClearGroup} />
+          <PlaceList places={places} numbered hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} searchTerm={emptyTerm} filterLabel={activeGroupLabel} onClearFilter={onClearGroup} />
         )}
       </div>
     </div>
