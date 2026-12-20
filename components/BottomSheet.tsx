@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SheetSnap } from "@/lib/types";
 
 // [바텀 시트 물리 엔진]
@@ -58,8 +58,12 @@ export default function BottomSheet({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // [12-20 애플 검사 ③] 손을 뗀 순간의 속도를 스프링에 넘겨 멈칫 없이 이어지게 한다(한 번 쓰고 비움).
+  const releaseV = useRef(0);
   useEffect(() => {
-    const controls = animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300 });
+    const velocity = releaseV.current;
+    releaseV.current = 0;
+    const controls = animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
     return () => controls.stop();
   }, [snap, vh, minTopPx, y]);
 
@@ -94,7 +98,9 @@ export default function BottomSheet({
     // 그래서 peek 에서 full 근처까지 빠르게 길게 끌어도 반응은 "peek 옆 칸인 half"로만 왔다 —
     // 눈으로는 거의 다 열어놨는데 눈앞에서 도로 반 정도만 열리는 것처럼 보였다. 이제는 손을 뗀
     // 실제 위치(currentY)에서 제일 가까운 스냅을 먼저 찾고, 속도는 그 자리에서 ±1칸만 보정한다.
-    const currentY = y.get();
+    const velocity = info.velocity.y;
+    // [12-20 애플 검사 ③] 손 뗀 자리 대신 「튕긴 힘으로 굴러가 멈출 자리」(감속 0.998, 애플 스크롤과 같은 식)에서 가까운 칸을 고른다.
+    const currentY = y.get() + (velocity / 1000) * 0.998 / (1 - 0.998);
     let closestIdx = 0;
     let minDist = Infinity;
     SNAP_ORDER.forEach((s, i) => {
@@ -105,13 +111,13 @@ export default function BottomSheet({
       }
     });
 
-    const velocity = info.velocity.y;
-    if (velocity > 500) closestIdx = Math.max(closestIdx - 1, 0);
-    else if (velocity < -500) closestIdx = Math.min(closestIdx + 1, SNAP_ORDER.length - 1);
-
+    releaseV.current = velocity;
     const target = SNAP_ORDER[closestIdx];
     // 같은 스냅이면 상태가 안 바뀌어 위 effect 가 안 돈다 — 직접 되돌린다(12-20: 조금 끌고 놓으면 중간에 멈추던 고장).
-    if (target === snap) animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300 });
+    if (target === snap) {
+      releaseV.current = 0;
+      animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
+    }
     onSnapChange(target);
   }
 

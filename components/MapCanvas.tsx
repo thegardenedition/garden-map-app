@@ -84,6 +84,7 @@ const PIN_CSS = `
 .gm-sp-ph{position:relative;z-index:1;flex:none;width:36px;height:36px;border-radius:50%;box-shadow:0 0 0 2px #F7F5F0,0 0 0 4.5px ${AD_RING},0 3px 8px 3px rgba(15,46,32,.22);background:${PIN_INK} center/cover no-repeat}
 .gm-sp-tx{white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0}
 .gm-sp-c .gm-sp-ph{width:26px;height:26px}
+.gm-sp-ad{display:block;font-weight:500;letter-spacing:.04em;color:#56625A}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -94,9 +95,14 @@ const PIN_CSS = `
 .gm-cl{display:grid;place-items:center;border-radius:50%;background:rgba(247,245,240,.94);color:#56625A;border:1px solid rgba(15,46,32,.28);box-sizing:border-box;font:600 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(15,46,32,.12)}
 /* [12-20 디자인 점검] 묶음 원은 배경으로 물러나고 고른 핀만 앞에 — 100곳 이상만 먹색으로 한 단계 세운다 */
 .gm-cl.gm-cl-l{color:${BRAND};border:1.5px solid ${BRAND};font-weight:700;font-size:13px}
-.gm-on{animation:gmPinDrop .42s cubic-bezier(.34,1.56,.64,1) both}
-@keyframes gmPinDrop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-dt{transition:none}}
+/* [12-20 애플 검사 ②] 누른 핀은 튀지 않고 곧장 커져 멈춘다 — 튕김은 던진 동작에만 */
+.gm-on{animation:gmPinDrop .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes gmPinDrop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+/* [12-20 애플 검사 ①] 손가락이 닿는 순간 반응 */
+.gm-pn:active .gm-dt{transform:scale(1.2);transition-duration:0s}
+.gm-sp .gm-sp-ph{transition:transform 120ms ease-out}
+.gm-sp:active .gm-sp-ph{transform:scale(1.08);transition-duration:0s}
+@media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
 `;
 
 // 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
@@ -163,7 +169,7 @@ function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
   // [12-20 「핀 지저분」] 알약 테두리를 걷고 다른 이름표와 같은 12px 글자로 — 광고가 1위 핀보다 세 보이지 않게, 구별은 사진이.
-  return `<div class="gm-sp" aria-label="${label}">${ph}${named ? `<span class="gm-sp-tx">${esc(shortName(place.placeName))}</span>` : ""}</div>`;
+  return `<div class="gm-sp" aria-label="${label}">${ph}${named ? `<span class="gm-sp-tx">${esc(shortName(place.placeName))}<span class="gm-sp-ad">AD</span></span>` : ""}</div>`; // [대표 12-20 법무 1번, PC만] 이름 밑 한 단어 — 대표 지시로 「AD」
 }
 
 const PIN_HALF = 13;
