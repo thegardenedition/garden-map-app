@@ -96,8 +96,14 @@ function SubChip({
           active ? "text-[var(--color-paper)]" : "text-[var(--fg)]"
         }`}
       >
-        {/* 12-20 분류 사진 타일(힉스필드 나노바나나 2.1, 공유 이미지와 같은 흐린 날 위에서 본 톤). 실제 업체 사진이 아니라 분류 표지다 */}
-        {sub && <img src={`/cat/${sub}.webp`} alt="" width={24} height={24} className="h-6 w-6 flex-shrink-0 object-cover" />}
+        {/* 12-20 분류 선 아이콘(힉스필드 Recraft V4.1 벡터 한 판을 잘라 씀). 마스크로 칠해 글자색을 따른다 — 고르면 종이색 */}
+        {sub && (
+          <span
+            aria-hidden
+            className="h-5 w-5 flex-shrink-0 bg-current"
+            style={{ mask: `url(/cat/${sub}.png) center/contain no-repeat`, WebkitMask: `url(/cat/${sub}.png) center/contain no-repeat` }}
+          />
+        )}
                 {children}
       </span>
     </button>
