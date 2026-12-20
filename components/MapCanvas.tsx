@@ -74,7 +74,7 @@ const PIN_CSS = `
 .gm-tip span{display:block;color:#5b6660;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 @media (hover:hover) and (pointer:fine){.gm-pn:hover svg{transform:scale(1.15)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
-.gm-cl{display:grid;place-items:center;border-radius:50%;background:#fff;color:${BRAND};font:700 15px Pretendard,sans-serif;box-shadow:0 0 0 2px ${BRAND},0 0 0 8px rgba(18,53,36,.1)}
+.gm-cl{display:grid;place-items:center;border-radius:50%;background:#fff;color:${BRAND};font:700 13px Pretendard,sans-serif;box-shadow:0 0 0 1.5px ${BRAND}}
 .gm-on{animation:gmPinDrop .48s cubic-bezier(.34,1.56,.64,1) both;transform-origin:50% 100%}
 @keyframes gmPinDrop{0%{transform:translateY(-26px) scale(.4);opacity:0}55%{transform:translateY(0) scale(1.14);opacity:1}75%{transform:scale(.94)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-pn svg{transition:none}}
@@ -95,7 +95,7 @@ function pinHtml(place: Place, width: number, opts: { label: boolean; selected: 
 
 const PIN_HALF = 13;
 // 개수가 많아도 56px 에서 멈춘다 — 휴대폰에서 원 하나가 화면을 덮지 않게.
-const clusterSize = (count: number) => Math.min(56, 30 + Math.round(6 * Math.sqrt(count)));
+const clusterSize = (count: number) => Math.min(40, 26 + Math.round(3 * Math.sqrt(count))); // 12-20: 지도를 덮지 않게 26~40px
 
 function clusterHtml(count: number): { html: string; hit: number } {
   const size = clusterSize(count);
@@ -244,6 +244,9 @@ export default function MapCanvas({
       minZoom: 7,
       scaleControl: true,
       logoControl: true,
+      // 12-20: 오른쪽 아래는 지도 버튼 3단이 차지한다 — 로고·축척·안내는 왼쪽 아래에 모은다.
+      scaleControlOptions: { position: N.Position.BOTTOM_LEFT },
+      logoControlOptions: { position: N.Position.BOTTOM_LEFT },
       mapDataControl: false,
       zoomControl: onDesktop,
       zoomControlOptions: { position: N.Position.RIGHT_CENTER },
@@ -252,8 +255,8 @@ export default function MapCanvas({
     mapRef.current = map;
     // 네이버 Maps 약관 제7조⑤ 이용자 동의 안내 — 이용약관 제11조⑤ 시행(2027-01-19) 전까지. 대표 12-19: 로고 옆에 작게 한 줄.
     const providerNotice = new N.CustomControl(
-      `<a href="https://www.magazinegreen.co.kr/privacy-policy" target="_top" aria-label="이 지도는 네이버 지도를 사용합니다. 지도를 이용하면 접속 정보 일부가 네이버에 제공될 수 있어요. 자세히 보기" style="display:block;margin:0 4px 5px 0;padding:1px 5px;background:rgba(255,255,255,.92);color:#5b6660;font-size:10px;line-height:14px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap">${window.innerWidth < 380 ? "접속 정보 일부 네이버 제공 · 안내" : "지도 이용 시 접속 정보 일부가 네이버에 제공돼요"}</a>`,
-      { position: N.Position.BOTTOM_RIGHT }
+      `<a href="https://www.magazinegreen.co.kr/privacy-policy" target="_top" aria-label="이 지도는 네이버 지도를 사용합니다. 지도를 이용하면 접속 정보 일부가 네이버에 제공될 수 있어요. 자세히 보기" style="display:block;margin:0 0 5px 4px;padding:1px 5px;background:rgba(255,255,255,.92);color:#5b6660;font-size:10px;line-height:14px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap">${window.innerWidth < 380 ? "접속 정보 일부 네이버 제공 · 안내" : "지도 이용 시 접속 정보 일부가 네이버에 제공돼요"}</a>`,
+      { position: N.Position.BOTTOM_LEFT }
     );
     N.Event.once(map, "init", () => providerNotice.setMap(map)); // 컨트롤은 init 뒤에 붙여야 그려진다
 
@@ -509,9 +512,10 @@ export default function MapCanvas({
       const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
       const sheetEl = document.querySelector<HTMLElement>("[data-gm-detail-sheet]");
       const topPx = topEl ? Math.min(Math.max(topEl.getBoundingClientRect().bottom - mapRect.top, 0), H) : 0;
-      const sheetParentH = (sheetEl?.offsetParent as HTMLElement | null)?.clientHeight;
-      const sheetPx = sheetEl ? (sheetParentH ? sheetParentH - sheetEl.offsetTop : sheetEl.offsetHeight) : H * SELECTED_PIN_SHEET_VH;
-      const bandBottom = Math.max(H - sheetPx, topPx);
+      // 지도가 화면보다 짧을 수 있어(12-20 모바일) 시트 윗변을 지도 좌표로 옮겨 잰다. offsetTop 은 등장 애니메이션 변형을 무시한다.
+      const sheetParent = sheetEl?.offsetParent as HTMLElement | null;
+      const sheetTop = sheetEl && sheetParent ? sheetParent.getBoundingClientRect().top + sheetEl.offsetTop - mapRect.top : H * (1 - SELECTED_PIN_SHEET_VH);
+      const bandBottom = Math.max(Math.min(sheetTop, H), topPx);
       const shiftPx = H / 2 - (topPx + bandBottom) / 2;
       const proj = map.getProjection();
       const b = map.getBounds();

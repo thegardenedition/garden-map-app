@@ -528,7 +528,8 @@ export default function Page() {
   // [모바일] 지도를 전체 화면으로 쓰고, 검색/필터는 지도 위 플로팅 상단바, 결과는 하단 드래그 시트.
   return (
     <div className="relative mx-auto h-[100dvh] w-full overflow-hidden bg-[var(--color-deep-blue)]">
-      {mapCanvas}
+      {/* 12-20: 지도 아래 끝을 목록 시트 peek(30%) 위에 맞춘다. isolate 로 네이버 로고·축척(z100)이 시트·카드 위로 새어 나오지 않게 가둔다. */}
+      <div className="absolute inset-x-0 top-0 bottom-[30dvh] isolate">{mapCanvas}</div>
 
       {/* [빈 곳으로는 지도를 만질 수 있어야 한다]
           이 상자는 배지·검색바·칩을 세로로 쌓는 껍데기인데, 눈에는 안 보여도 x 12~381,
