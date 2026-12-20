@@ -48,18 +48,18 @@ function InfoRow({
   return (
     <div className="flex min-w-0 items-start gap-2.5 border-b border-[var(--line)] py-2 text-[13px] last:border-b-0">
       {/* [D안 12-20] 줄마다 붙던 회색 아이콘은 뺐다 — 라벨이 이미 말한다. */}
-      <span className="w-16 flex-shrink-0 font-bold text-[var(--fg-2)]">{label}</span>
+      <span className="w-16 flex-shrink-0 pt-px text-[12px] font-normal text-[var(--fg-2)]">{label}</span>
       {href ? (
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 flex-1 break-words text-[var(--fg)] underline underline-offset-2"
+          className="min-w-0 flex-1 break-words font-semibold text-[var(--fg)] underline underline-offset-2"
         >
           {value}
         </a>
       ) : (
-        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[var(--fg-2)]" : "text-[var(--fg)]"}`}>{value || "정보없음"}</span>
+        <span className={`min-w-0 flex-1 break-words ${muted ? "font-normal text-[var(--fg-2)]" : "font-semibold text-[var(--fg)]"}`}>{value || "정보없음"}</span>
       )}
     </div>
   );
@@ -121,7 +121,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         {place.categoryDepth2 && subDef?.label}
       </span>
       <h3 className="tp-title mb-1.5 break-words text-[var(--fg)]">{place.placeName}</h3>
-      <p className="tp-body mb-3 break-words text-[var(--fg-2)]">{place.address}</p>
+      <p className="mb-3 break-words text-[14px] font-normal leading-[1.5] text-[var(--fg-2)]">{place.address}</p>
 
       {place.source === "registry" ? (
         /* [대장 출처] 한국수목원정원관리원이 직접 관리하는 값이라 외부에 다시 물어볼 필요가 없다.
@@ -240,8 +240,8 @@ export default function DetailContent({ place, region }: { place: Place; region:
           href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
           target="_blank"
           rel="noopener noreferrer"
-          className={`flex items-center justify-center rounded-full text-[15px] font-bold ${
-            tel ? "h-12 border-[1.5px] border-[var(--fg)] text-[var(--fg)]" : "h-14 bg-[var(--color-lime)] text-[#0D0D0D]"
+          className={`flex items-center justify-center rounded-full text-[15px] ${
+            tel ? "h-12 border-[1.5px] border-[var(--fg)] font-medium text-[var(--fg)]" : "h-14 bg-[var(--color-lime)] font-extrabold text-[#0D0D0D]"
           }`}
         >
           길찾기

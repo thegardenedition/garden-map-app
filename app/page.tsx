@@ -678,13 +678,13 @@ export default function Page() {
             싶을 때 시트를 열어보지 않아도 바로 눈에 들어오는 자리가 낫다고 판단했다. */}
         <div className="flex flex-shrink-0 items-end gap-1.5 px-[18px] pb-2">
           {/* [D안 12-20] 건수를 크게 — 지금 몇 곳이 보이는지가 이 시트의 첫 정보다. */}
-          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[28px] leading-none text-[#0D0D0D]">{places.length}</span>}
-          <span className="min-w-0 truncate text-[12px] font-bold text-[#0D0D0D]">
+          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[36px] leading-[0.85] tracking-[-0.04em] text-[#0D0D0D]">{places.length}</span>}
+          <span className="min-w-0 truncate text-[12px] font-medium text-[#55554F]">
             {isFetchingResults ? "검색 중…" : hasSearched ? `곳 · ${statusLabel}${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : statusLabel}
           </span>
           {/* 지도를 직접 연 사람이 매거진그린으로 돌아갈 길. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
           {mounted && (
-            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[12px] font-bold text-[#55554F]">
+            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[12px] font-medium text-[#55554F]">
               매거진그린 ↗
             </a>
           )}

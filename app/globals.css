@@ -113,15 +113,17 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 
 /* [마이크로 타이포그래피] 시각적 위계 유틸리티 — 스펙의 자간/행간 표를 그대로 클래스로 고정 */
 @layer components { /* 12-20: 레이어 밖에 있으면 Tailwind 의 font-extrabold·text-[11px] 같은 지정을 이겨 버려 위계가 무너졌다 */
+/* [서체 강약 — 대표 12-20 「이 디자인은 서체 강약이 핵심」] 아주 굵고 큰 것(이름·건수·전화)과
+   가볍고 작은 것(라벨·주소·메타)만 둔다. 중간 굵기의 글자가 늘어나면 강약이 흐려진다. */
 .tp-title {
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
+  font-size: 32px;
+  font-weight: 860;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 @media (min-width: 480px) {
-  .tp-title { font-size: 30px; }
+  .tp-title { font-size: 34px; }
 }
 .tp-body {
   font-size: 15px;
@@ -137,9 +139,9 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 
 }
 /* 업체 이름 — 카드·목록·상세가 같은 얼굴로 보이게 한 곳에서 정한다. 크기는 쓰는 곳이 정한다. */
 .tp-name {
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
+  font-weight: 860;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
 }
 /* 숫자(건수·전화·거리) — 자리 폭이 같은 그로테스크. 한글이 섞이면 프리텐다드로 넘어간다. */
 .tp-num {

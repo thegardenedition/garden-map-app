@@ -525,7 +525,8 @@ export default function MapCanvas({
         const tip = proj.fromCoordToOffset(target);
         const x = tip.x - nw.x;
         const y = tip.y - nw.y;
-        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 8) return;
+        // 12-20: 시트 윗변에 딱 붙은 핀은 가려 보인다 — 끝이 시트에서 40px 넘게 떨어져 있어야 그대로 둔다.
+        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 40) return;
       }
       // 화면 가운데에서 띠 가운데까지의 거리(shiftPx)만큼 중심을 아래로 옮긴다. 지금 줌의 좌표계라 배율을 맞춘다.
       const endZoom = Math.max(targetZoom, map.getZoom());
@@ -567,7 +568,7 @@ export default function MapCanvas({
     const tip = proj.fromCoordToOffset(pos);
     const x = tip.x - nw.x;
     const y = tip.y - nw.y;
-    if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 8) return;
+    if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 40) return;
     map.panBy(new N.Point(x - mapDiv.clientWidth / 2, y - (topPx + bottomPx + h) / 2));
   }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady]);
 

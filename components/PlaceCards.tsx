@@ -54,14 +54,14 @@ export default function PlaceCards({
             )}
             <div className="flex min-w-0 flex-1 flex-col p-3.5">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="flex items-center gap-1 text-[12px] font-bold text-[#0D0D0D]">
+                <span className="flex items-center gap-1 text-[12px] font-medium text-[#55554F]">
                   <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} />
                   {subLabel}
                   <span className="tp-num ml-auto text-[#55554F]">
                     {i + 1} / {places.length}
                   </span>
                 </span>
-                <span className="tp-name mt-1 block truncate text-[19px] text-[#0D0D0D]">
+                <span className="tp-name mt-1.5 block truncate text-[22px] text-[#0D0D0D]">
                   {place.placeName}
                 </span>
                 <span className="block truncate text-[13px] text-[#55554F]">
@@ -82,8 +82,8 @@ export default function PlaceCards({
                   href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex h-11 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
-                    tel ? "border-[1.5px] border-[#0D0D0D] text-[#0D0D0D]" : "bg-[var(--color-lime)] text-[#0D0D0D]"
+                  className={`flex h-11 flex-1 items-center justify-center rounded-full text-[14px] ${
+                    tel ? "border-[1.5px] border-[#0D0D0D] font-medium text-[#0D0D0D]" : "bg-[var(--color-lime)] font-extrabold text-[#0D0D0D]"
                   }`}
                 >
                   길찾기

@@ -46,7 +46,7 @@ function GroupChip({
       <button
         onClick={onClick}
         aria-pressed={active}
-        className="relative flex h-10 flex-shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white px-3.5 text-[13px] font-bold text-[var(--color-deep-blue)]"
+        className="relative flex h-10 flex-shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white px-3.5 text-[13px] font-semibold text-[var(--color-deep-blue)]"
       >
         {/* [D안 12-20] 밑줄 탭 → 알약. 고른 칩만 먹색으로 채운다. 분류 색 아이콘은 뺐다(장식). */}
         {active && (
