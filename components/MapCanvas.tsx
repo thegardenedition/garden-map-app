@@ -372,9 +372,9 @@ export default function MapCanvas({
     mapRef.current = map;
     // 네이버 Maps 약관 제7조⑤ 이용자 동의 안내 — 이용약관 제11조⑤ 시행(2027-01-19) 전까지. 대표 12-19: 로고 옆에 작게 한 줄.
     const providerNotice = new N.CustomControl(
-      // 법무 12-20: 「제공」은 제3자 제공으로 읽혀 「네이버가 직접 수집」으로. 24px 터치 영역, 방침의 지도 단락으로(텍스트 조각 링크 — 문단 문구가 바뀌면 맨 위로 열림).
+      // 법무 12-20: 「제공」은 제3자 제공으로 읽혀 「네이버가 직접 수집」으로. 24px 터치 영역, 방침의 지도 단락(id="map-provider", 디자인 진단 12-20)으로.
       // 긴 문구는 휴대폰 폭에서 로고 옆에 다 안 들어가 560px 미만은 짧은 판(법무 기준 380px보다 넓게 잡음).
-      `<a href="https://www.magazinegreen.co.kr/privacy-policy#:~:text=%EC%A7%80%EB%8F%84%20%ED%99%94%EB%A9%B4%EC%9D%80%20%EC%99%B8%EB%B6%80%20%EC%A7%80%EB%8F%84%20%EC%84%9C%EB%B9%84%EC%8A%A4" target="_top" aria-label="이 지도는 네이버 지도를 사용합니다. 지도를 열면 네이버가 접속 정보 일부를 직접 수집합니다. 매거진그린은 이 정보를 받지 않습니다. 개인정보처리방침에서 자세히 보기" style="display:block;margin:0 0 3px 4px;padding:5px 6px;background:rgba(255,255,255,.94);color:#4f5a54;font-size:10px;line-height:14px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap">${window.innerWidth < 560 ? "네이버가 접속 정보 직접 수집 · 안내" : "네이버 지도 사용 · 지도를 열면 네이버가 접속 정보를 직접 수집해요 · 안내"}</a>`,
+      `<a href="https://www.magazinegreen.co.kr/privacy-policy#map-provider" target="_top" aria-label="이 지도는 네이버 지도를 사용합니다. 지도를 열면 네이버가 접속 정보 일부를 직접 수집합니다. 매거진그린은 이 정보를 받지 않습니다. 개인정보처리방침에서 자세히 보기" style="display:block;margin:0 0 3px 4px;padding:5px 6px;background:rgba(255,255,255,.94);color:#4f5a54;font-size:10px;line-height:14px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap">${window.innerWidth < 560 ? "네이버가 접속 정보 직접 수집 · 안내" : "네이버 지도 사용 · 지도를 열면 네이버가 접속 정보를 직접 수집해요 · 안내"}</a>`,
       { position: N.Position.BOTTOM_LEFT }
     );
     N.Event.once(map, "init", () => providerNotice.setMap(map)); // 컨트롤은 init 뒤에 붙여야 그려진다
