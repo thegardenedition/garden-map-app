@@ -656,33 +656,34 @@ export default function Page() {
           // [두 버튼을 한 덩어리로] 예전엔 원형 버튼 두 개가 각자 그림자를 지고 따로 떠 있어
           // 지도 위에 얹힌 장치가 하나 더 있는 것처럼 보였다. 기능은 그대로 두고(따로따로
           // 누른다) 테두리 하나 안에 묶어 그림자 하나·경계 하나로 줄인다.
+          // [12-20] 글자를 빼고 44px 아이콘 칸으로 줄였다 — 56×168 상자가 오른쪽 핀(광고 사진 핀 포함)을 가렸다. 이름은 aria-label·title 로.
           <div className="pointer-events-auto flex flex-col border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]">
             <button
               onClick={() => setMapUiHidden((v) => !v)}
               aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
-              className="flex h-14 w-14 flex-col items-center justify-center gap-0.5"
+              title={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
+              className="grid h-11 w-11 place-items-center text-[16px] leading-none"
             >
-              <span className="text-[16px] leading-none">{mapUiHidden ? "⌄" : "⌃"}</span>
-              <span className="text-[12px] leading-tight">{mapUiHidden ? "펼치기" : "지도만"}</span>
+              {mapUiHidden ? "⌄" : "⌃"}
             </button>
             <button
               onClick={handleNearby}
               disabled={locating}
               aria-label="내 주변에서 찾기"
-              className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 disabled:opacity-50"
+              title="내 주변에서 찾기"
+              className="grid h-11 w-11 place-items-center border-t border-[var(--line)] disabled:opacity-50"
             >
               <InfoIcon name="pin" size={18} />
-              <span className="text-[12px] leading-tight">내 주변</span>
             </button>
             <button
               onClick={handleLocateOnly}
               disabled={locating}
               aria-busy={locating}
               aria-label={locating ? "현재 위치 찾는 중" : "현재 위치"}
-              className="flex h-14 w-14 flex-col items-center justify-center gap-0.5"
+              title="현재 위치"
+              className="grid h-11 w-11 place-items-center border-t border-[var(--line)]"
             >
               {locating ? <LocatingSpinner /> : <InfoIcon name="locate" size={20} />}
-              <span className="text-[12px] leading-tight">내 위치</span>
             </button>
           </div>
         }
