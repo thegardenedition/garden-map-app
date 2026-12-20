@@ -45,6 +45,7 @@ function InfoRow({
   muted?: boolean;
   href?: string | null;
 }) {
+  if (!value) return null; // 값 없는 줄은 「—」로 자리만 차지해 표 리듬을 끊는다
   return (
     <div className="flex min-w-0 items-baseline gap-3 py-[5px] text-[14px] leading-[1.5]">
       {/* 12-20: 줄마다 붙던 회색 아이콘·가로줄은 뺐다 — 라벨과 여백이 이미 말한다. */}
@@ -118,7 +119,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
     <div>
       {/* [C안 가이드북 12-20] 머리말 한 줄(분야 — 구) → 명조 이름 → 짧은 먹줄 → 정보. 상자·알약 없이 글자와 여백으로만. */}
       <p className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
-        <span className="text-[13px] font-semibold text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
+        <span className="font-semibold text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
         <span aria-hidden="true">—</span>
         <span>{place.address.split(" ")[1] ?? ""}</span>
       </p>
@@ -202,7 +203,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       ) : (
         <div>
           {place.description && (
-            <p className="mb-2 text-pretty text-[13px] leading-relaxed text-[var(--fg-2)]">{place.description}</p>
+            <p className="mb-2 text-pretty text-[14px] leading-relaxed text-[var(--fg-2)]">{place.description}</p>
           )}
           <InfoRow icon={<InfoIcon name="phone" />} label="전화" value={place.contact} muted={!place.contact} />
           <InfoRow
@@ -232,13 +233,13 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
       {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
       {/* [C안 12-20] 가는 먹줄 위에 행동 한 줄: 먹색 「전화하기」 하나만 칠하고, 길찾기는 밑줄 글자. */}
-      <div className="mt-6 flex items-center gap-6 border-t border-[var(--fg)] pt-4">
+      <div className="mt-5 flex items-center gap-6 border-t border-[var(--fg)] pt-6">
         {tel && (
           <a
             href={`tel:${tel}`}
-            className="flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[15px] font-semibold text-[var(--color-paper)]"
+            className="flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
           >
-            전화하기
+            전화
           </a>
         )}
         <a
@@ -247,8 +248,8 @@ export default function DetailContent({ place, region }: { place: Place; region:
           rel="noopener noreferrer"
           className={
             tel
-              ? "flex h-12 items-center text-[15px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
-              : "flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[15px] font-semibold text-[var(--color-paper)]"
+              ? "flex h-12 items-center text-[14px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
+              : "flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
           }
         >
           길찾기
