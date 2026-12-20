@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- 네이버 지도 JS SDK는 공식 타입 정의가 없는 전역 스크립트라 any가 불가피하다 */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Script from "next/script";
 import type { Place, ProjectPin } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, iconPathFor, naturalPinColor, rhythmPinSvg, rhythmProjectPinSvg } from "@/lib/icons";
+import { PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, rhythmProjectPinSvg } from "@/lib/icons";
 
 /*
  * [네이버 지도로 전환 — 대표 12-18 「네이버로 정하고 진행해」]
@@ -47,7 +47,7 @@ const TIER_NEAR_ZOOM = 15;
 // 이 픽셀 안에 들어온 핀은 한 묶음이 된다. 가까울수록 좁게 — 가까이에서는 핀이 다 보여야 한다.
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
-const PIN_W_SELECTED = 40;
+const EMPTY_IDS: string[] = [];
 const BRAND = "#1A1A18"; // [C안 12-20] 먹색
 
 function isTouchCapable(): boolean {
@@ -64,37 +64,45 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
+// [핀 전면 개편 12-20 · A+C] 가이드북 번호 점 + 이름 알약. 카드에 있는 곳은 카드와 같은 번호(01·02…),
+// 나머지는 작은 먹색 점으로 물러난다. 가까이(near)에서는 점 오른쪽에 이름 알약. 고른 곳만 녹슨 붉은색.
 const PIN_CSS = `
-.gm-pn{position:relative;cursor:pointer;line-height:0}
-.gm-pn svg{display:block;transition:transform 120ms ease-out;transform-origin:50% 93%;filter:drop-shadow(0 1px 1.5px rgba(26,26,24,.28))}
-.gm-on svg{filter:drop-shadow(0 3px 4px rgba(26,26,24,.35))}
-.gm-lb{position:absolute;left:calc(100% + 2px);top:5px;white-space:nowrap;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${BRAND};text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
-.gm-on .gm-lb{top:2px;left:calc(100% + 4px);font:700 15px/1.3 Pretendard,sans-serif;letter-spacing:0;background:#F7F5F0;color:${PIN_INK};border:1px solid ${PIN_INK};padding:4px 9px;text-shadow:none}
-.gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);max-width:260px;background:#fff;color:#111;padding:9px 12px;font:12.5px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
+.gm-pn{position:relative;display:grid;place-items:center;cursor:pointer;line-height:0}
+.gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(26,26,24,.32);color:#F7F5F0;font:700 11px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
+.gm-dt.gm-no{border-radius:3px}
+.gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:13px;box-shadow:0 3px 6px rgba(26,26,24,.35)}
+.gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:#F7F5F0;border:1px solid ${PIN_INK};border-radius:999px;padding:3px 9px;pointer-events:none}
+.gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px}
+.gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#111;padding:9px 12px;font:12.5px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#5b6660;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
-@media (hover:hover) and (pointer:fine){.gm-pn:hover svg{transform:scale(1.15)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
+@media (hover:hover) and (pointer:fine){.gm-pn:hover .gm-dt{transform:scale(1.2)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
 /* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
-   테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상 한 단계만 먹색으로 채워 「여기 많다」를 말한다. */
+   테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상은 테두리를 굵게. 먹색 채움은 카드 번호 네모(.gm-no)에 양보한다 — 둘이 헷갈리지 않게. */
 .gm-cl{display:grid;place-items:center;border-radius:50%;background:#F7F5F0;color:${BRAND};border:1.5px solid ${BRAND};box-sizing:border-box;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(26,26,24,.22)}
-.gm-cl.gm-cl-l{background:${BRAND};color:#F7F5F0;border-color:#F7F5F0;border-width:2px;font-size:13px}
-.gm-on{animation:gmPinDrop .48s cubic-bezier(.34,1.56,.64,1) both;transform-origin:50% 100%}
-@keyframes gmPinDrop{0%{transform:translateY(-26px) scale(.4);opacity:0}55%{transform:translateY(0) scale(1.14);opacity:1}75%{transform:scale(.94)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-pn svg{transition:none}}
+.gm-cl.gm-cl-l{border-width:2.5px;font-size:13px}
+.gm-on{animation:gmPinDrop .42s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes gmPinDrop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.12);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-dt{transition:none}}
 `;
 
-function pinHtml(place: Place, width: number, opts: { label: boolean; selected: boolean }): string {
-  const color = opts.selected ? PIN_PICKED : naturalPinColor(place.categoryDepth1, place.categoryDepth2);
-  const sub = SUB_DEFS[place.categoryDepth1]?.find((d) => d.id === place.categoryDepth2)?.label ?? "";
+// 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
+function pinHtml(place: Place, opts: { label: boolean; selected: boolean; n?: number }): { html: string; hit: number } {
+  const d = opts.selected ? 34 : opts.n ? 26 : 12;
+  const hit = Math.max(d, 28);
+  const num = opts.n ? String(opts.n).padStart(2, "0") : "";
+  const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const meta = [sub, formatDistance(place.distanceM), place.address].filter(Boolean).join(" · ");
-  return (
-    `<div class="gm-pn${opts.selected ? " gm-on" : ""}">` +
-    rhythmPinSvg(color, iconPathFor(place.categoryDepth1, place.categoryDepth2), width) +
-    (opts.label || opts.selected ? `<span class="gm-lb">${esc(place.placeName)}</span>` : "") +
-    `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
-    "</div>"
-  );
+  return {
+    html:
+      `<div class="gm-pn${opts.selected ? " gm-on" : ""}" style="width:${hit}px;height:${hit}px;--r:${d / 2}px">` +
+      `<span class="gm-dt${num ? " gm-no" : ""}" style="width:${d}px;height:${d}px">${num}</span>` +
+      (opts.label || opts.selected ? `<span class="gm-lb">${esc(place.placeName)}</span>` : "") +
+      `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
+      "</div>",
+    hit,
+  };
 }
 
 const PIN_HALF = 13;
@@ -153,6 +161,7 @@ export default function MapCanvas({
   places,
   selectedPlaceId,
   previewPlaceId = null,
+  numbered = EMPTY_IDS,
   previewPan = false,
   onSelectPlace,
   onPrefetchPlace,
@@ -169,6 +178,7 @@ export default function MapCanvas({
   places: Place[];
   selectedPlaceId: string | null;
   previewPlaceId?: string | null; // 아래 카드에서 지금 보고 있는 곳 — 고른 핀과 같은 모양으로 띄운다
+  numbered?: string[]; // 아래 카드 순서(placeId). 이 곳들의 핀에 카드와 같은 번호를 단다
   previewPan?: boolean; // 핀이 위 막대·아래 시트에 가려 있으면 지도를 살짝 민다(탐색 모드는 끈다: 밀면 목록이 다시 불려 카드가 바뀐다)
   onSelectPlace: (id: string) => void;
   onPrefetchPlace?: (place: Place) => void;
@@ -182,6 +192,7 @@ export default function MapCanvas({
   onUserPan?: (center: { lat: number; lng: number }) => void; // 손으로 끌어 옮겼을 때만
   onViewportChange?: (viewport: { bbox: [number, number, number, number]; level: number }) => void;
 }) {
+  const numberOf = useMemo(() => new Map(numbered.map((id, i) => [id, i + 1])), [numbered]);
   const mapDivRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markersRef = useRef<Map<string, any>>(new Map());
@@ -339,7 +350,6 @@ export default function MapCanvas({
     }
     const groups = groupPins(points, GROUP_RADIUS_PX[tier]);
     const singles = groups.filter((g) => g.members.length === 1);
-    const pinH = Math.round((PIN_W * 46) / 36);
 
     const want = new Map<string, { html: string; ax: number; ay: number; z: number; pos: any; onClick: () => void }>();
     for (const g of groups) {
@@ -362,10 +372,12 @@ export default function MapCanvas({
       // 가까이에서는 이름을 단다. 오른쪽 이름 자리에 다른 핀이 있으면 그 이름은 숨긴다(겹침 방지).
       const label =
         tier === "near" && !singles.some((o) => o !== g && o.x - g.x > -6 && o.x - g.x < 130 && Math.abs(o.y - g.y) < 22);
-      want.set(`p:${place.placeId}:${label ? 1 : 0}`, {
-        html: pinHtml(place, PIN_W, { label, selected: false }),
-        ax: PIN_W / 2,
-        ay: Math.round(pinH * RHYTHM_TIP_RATIO),
+      const n = numberOf.get(place.placeId);
+      const pin = pinHtml(place, { label, selected: false, n });
+      want.set(`p:${place.placeId}:${label ? 1 : 0}:${n ?? 0}`, {
+        html: pin.html,
+        ax: pin.hit / 2,
+        ay: pin.hit / 2,
         z: 3,
         pos: new N.LatLng(place.coordinates[1], place.coordinates[0]),
         onClick: () => {
@@ -387,7 +399,7 @@ export default function MapCanvas({
       N.Event.addListener(m, "click", w.onClick);
       markers.set(key, m);
     }
-  }, [places, selectedPlaceId, viewTick, mapReady]);
+  }, [places, selectedPlaceId, viewTick, mapReady, numberOf]);
 
   // 프로젝트 게시글 핀: 묶지 않고 항상 따로 얹는다. 누르면 게시글을 새 탭으로 연다.
   useEffect(() => {
@@ -497,15 +509,13 @@ export default function MapCanvas({
     lastAnimatedSelectionRef.current = selectedPlaceId;
 
     selectedMarkerRef.current?.setMap(null);
-    const h = Math.round((PIN_W_SELECTED * 46) / 36);
+    const sel = pinHtml(place, { label: true, selected: true, n: numberOf.get(place.placeId) });
+    const h = sel.hit; // 가운데 고정이라 위로 반 지름, 아래로 반 지름 — 높이 전체로 잡아 넉넉히 본다
     let target = new N.LatLng(place.coordinates[1], place.coordinates[0]);
     selectedMarkerRef.current = new N.Marker({
       map,
       position: target,
-      icon: {
-        content: pinHtml(place, PIN_W_SELECTED, { label: true, selected: true }),
-        anchor: new N.Point(PIN_W_SELECTED / 2, Math.round(h * RHYTHM_TIP_RATIO)),
-      },
+      icon: { content: sel.html, anchor: new N.Point(sel.hit / 2, sel.hit / 2) },
       zIndex: 100,
     });
 
@@ -552,11 +562,12 @@ export default function MapCanvas({
     const place = places.find((p) => p.placeId === previewPlaceId);
     if (!place) return;
     const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
-    const h = Math.round((PIN_W_SELECTED * 46) / 36);
+    const pv = pinHtml(place, { label: true, selected: true, n: numberOf.get(place.placeId) });
+    const h = pv.hit;
     previewMarkerRef.current = new N.Marker({
       map,
       position: pos,
-      icon: { content: pinHtml(place, PIN_W_SELECTED, { label: true, selected: true }), anchor: new N.Point(PIN_W_SELECTED / 2, Math.round(h * RHYTHM_TIP_RATIO)) },
+      icon: { content: pv.html, anchor: new N.Point(pv.hit / 2, pv.hit / 2) },
       zIndex: 100,
       clickable: false,
     });
@@ -575,7 +586,7 @@ export default function MapCanvas({
     const y = tip.y - nw.y;
     if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 40) return;
     map.panBy(new N.Point(x - mapDiv.clientWidth / 2, y - (topPx + bottomPx + h) / 2));
-  }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady]);
+  }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady, numberOf]);
 
   return (
     <>

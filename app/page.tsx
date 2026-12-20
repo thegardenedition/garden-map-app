@@ -461,11 +461,15 @@ export default function Page() {
     return [...places].sort((a, b) => d(a) - d(b));
   }, [places, isBrowseMode, viewport]);
 
+  // 핀 번호 = 카드 번호(No. 01…). 카드가 안 보일 땐 번호도 없다. PlaceCards 의 MAX_CARDS(40)와 맞춘다.
+  const cardIds = useMemo(() => (cardsShown ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [cardsShown, cardPlaces]);
+
   const mapCanvas = (
     <MapCanvas
       places={places}
       selectedPlaceId={selectedPlaceId}
       previewPlaceId={cardsShown ? cardPlaceId : null}
+      numbered={cardIds}
       previewPan={!isBrowseMode}
       onSelectPlace={selectPlace}
       onPrefetchPlace={onPrefetchPlace}
