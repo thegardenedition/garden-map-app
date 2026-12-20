@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Script from "next/script";
 import type { Place, ProjectPin } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, rhythmProjectPinSvg } from "@/lib/icons";
+import { PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, SPONSOR_LABEL, rhythmProjectPinSvg } from "@/lib/icons";
 
 /*
  * [네이버 지도로 전환 — 대표 12-18 「네이버로 정하고 진행해」]
@@ -83,6 +83,7 @@ const PIN_CSS = `
 .gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
 .gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
 .gm-sp-c .gm-sp-ph{width:32px;height:32px;border-width:2px;font-size:13px}
+.gm-sp-ad{position:absolute;right:-6px;top:-6px;z-index:2;background:${PIN_INK};color:#F7F5F0;font:700 9px/1 Pretendard,sans-serif;padding:2px 3px;letter-spacing:.02em}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -149,8 +150,9 @@ function sponsorPinHtml(place: Place, full: boolean): string {
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
     : `<span class="gm-sp-ph">${esc([...place.placeName.replace(/^\(주\)|^주식회사\s*/, "")][0] ?? "")}</span>`;
-  if (!full) return `<div class="gm-sp gm-sp-c" title="${esc(place.placeName)}">${ph}</div>`;
-  return `<div class="gm-sp">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}</span></div>`;
+  // [법무 12-20] 광고 표시는 핀 자체에 — 큰 핀은 「광고 · 분야」, 작은 원은 모서리 「AD」.
+  if (!full) return `<div class="gm-sp gm-sp-c" title="${SPONSOR_LABEL} · ${esc(place.placeName)}" aria-label="${SPONSOR_LABEL} ${esc(place.placeName)}">${ph}<span class="gm-sp-ad">AD</span></div>`;
+  return `<div class="gm-sp">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b><i>${[SPONSOR_LABEL, sub].filter(Boolean).map(esc).join(" · ")}</i></span></div>`;
 }
 
 const PIN_HALF = 13;
@@ -815,8 +817,8 @@ export default function MapCanvas({
         role="note"
         className="absolute bottom-[50px] left-2 z-[5] w-64 border border-[var(--line)] bg-[var(--color-paper)] p-3 text-[12px] leading-[1.5] text-[var(--fg-2)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]"
       >
-        {/* shortcut: 법무 검토 전 임시 문구 — 확정되면 이 두 문장만 바꾼다 */}
-        사진 핀은 매거진그린 파트너(유료) 업체예요. 숫자 원에 묶이지 않고 늘 보여요. ✓ 표시는 무료 확인으로 광고가 아니에요.
+        {/* 법무 세션 권고 문안(12-20) */}
+        사진 핀은 매거진그린에 광고비를 내고 실린 업체예요. 그래서 묶음 원에 들어가지 않고 늘 보여요. ✓ 표시는 사업자 정보를 확인한 업체로, 광고비를 받지 않았어요.
       </div>
       <div
         ref={hintRef}

@@ -268,7 +268,7 @@ export const PIN_NATURAL: Record<SubId, string> = {
 export const PIN_NATURAL_PROJECT = "#0F2E20"; // [12-20 디자인 점검] 보라(붓꽃) → 먹색 초록. 프로젝트는 문서 모양으로 구별한다
 export const PIN_PICKED = "#B8436A";
 // [광고업체 사진 핀 — 대표 12-20 「사진 핀으로 진행해」] 유료 게재(partner "ad") 업체의 목록·상세 표시 낱말.
-// shortcut: 법무 검토 전 임시 문구(총괄 규칙집은 「AD」), 확정되면 이 한 줄만 바꾼다.
+// 법무 12-20: 목록·카드·상세·큰 사진 핀은 「광고」, 작은 사진 원은 「AD」 뱃지.
 export const SPONSOR_LABEL = "광고"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
 export const PIN_INK = "#0F2E20";
 
