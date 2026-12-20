@@ -271,7 +271,16 @@ export const PIN_PICKED = "#B8436A";
 // 대표 12-20 「네이버처럼 최소로」: 지도 핀엔 글자 없음, 목록·카드·상세에 작은 「광고」 상자.
 export const SPONSOR_LABEL = "광고";
 // 네이버 플레이스처럼 이름 옆 작은 테두리 상자(목록·카드·상세 공용)
-export const SPONSOR_TAG = "inline-block shrink-0 border border-[var(--line)] px-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]"; // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
+export const SPONSOR_TAG = "inline-flex shrink-0 items-center gap-[2px] self-center rounded-full border border-[var(--line)] pl-1.5 pr-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]";
+// [대표 12-20 「네이버와 동일한 양식」] 네이버 목록의 「광고ⓘ」처럼 — 둥근 테두리 안 회색 글자 + ⓘ, 정보 줄 끝에 붙인다.
+export function SponsorTag({ className = "" }: { className?: string }) {
+  return (
+    <span className={`${SPONSOR_TAG} ${className}`}>
+      {SPONSOR_LABEL}
+      <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1" /><path d="M6 5.2v3.3M6 3.4v.1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>
+    </span>
+  );
+} // [12-20 대표 선택] 장미 — 고른 핀 (이전 녹슨 붉은색 #A8402A)
 export const PIN_INK = "#0F2E20";
 
 export function naturalPinColor(group: GroupId, sub?: SubId | null): string {

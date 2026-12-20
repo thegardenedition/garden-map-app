@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
 import { kakaoDirLink } from "@/lib/api";
-import { SPONSOR_LABEL, SPONSOR_TAG } from "@/lib/icons";
+import { SponsorTag } from "@/lib/icons";
 
 // shortcut: 카드는 앞에서부터 40장만 그린다(가로 넘기기라 그 뒤는 거의 안 본다). 전부 봐야 하면 「목록」.
 const MAX_CARDS = 40;
@@ -58,7 +58,7 @@ export default function PlaceCards({
                   <span className="tp-num text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
                   {subLabel}
                   {(place.projectCount ?? place.projectSlugs?.length ?? 0) > 0 && <span>프로젝트 {place.projectCount ?? place.projectSlugs?.length}</span>}
-                  {place.partner === "ad" && <span className={SPONSOR_TAG}>{SPONSOR_LABEL}</span>}
+                  {place.partner === "ad" && <SponsorTag />}
                 </span>
                 <span className="tp-name mt-2 block truncate text-[22px] tracking-[-0.02em] text-[var(--fg)]">
                   {place.placeName}
