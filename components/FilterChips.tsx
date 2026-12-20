@@ -75,37 +75,24 @@ function SubChip({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  void group; void sub; // 아이콘을 뺀 뒤로 쓰지 않음(호출부 그대로 두려고 받기만 한다)
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={[
-        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap px-3 py-2 text-[13px]",
-        active ? "font-semibold" : "",
-      ].join(" ")}
+      className={`relative flex h-10 flex-shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors duration-200 ${
+        active ? "font-semibold text-[var(--fg)]" : "text-[var(--fg-2)]"
+      }`}
     >
+      {/* 12-20 대분류 탭과 같은 말투: 고른 것만 짙게 + 가는 먹줄. 아이콘·채운 칸은 뺐다(가이드북 목차처럼 글자 강약만) */}
+      {children}
       {active && (
         <motion.div
           layoutId="subChipHighlight"
-          className="absolute inset-0 bg-[var(--fg)]"
+          className="absolute inset-x-2.5 bottom-1.5 h-px bg-[var(--fg)]"
           transition={CHIP_HIGHLIGHT_TRANSITION}
         />
       )}
-      <span
-        className={`relative z-10 flex items-center gap-1 transition-colors duration-200 ${
-          active ? "text-[var(--color-paper)]" : "text-[var(--fg)]"
-        }`}
-      >
-        {/* 12-20 분류 선 아이콘(힉스필드 Recraft V4.1 벡터 한 판을 잘라 씀). 마스크로 칠해 글자색을 따른다 — 고르면 종이색 */}
-        {sub && (
-          <span
-            aria-hidden
-            className="h-5 w-5 flex-shrink-0 bg-current"
-            style={{ mask: `url(/cat/${sub}.png) center/contain no-repeat`, WebkitMask: `url(/cat/${sub}.png) center/contain no-repeat` }}
-          />
-        )}
-                {children}
-      </span>
     </button>
   );
 }
@@ -237,7 +224,7 @@ export default function FilterChips({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="no-scrollbar absolute left-3 right-3 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1 overflow-x-auto border border-[var(--fg)] bg-[var(--color-paper)] p-1 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
+              className="no-scrollbar absolute inset-x-0 top-full z-[var(--z-mobile-topstack)] flex overflow-x-auto border-b border-[var(--line)] bg-[var(--color-paper)] pl-1.5 pr-3 shadow-[0_6px_12px_-8px_rgba(15,46,32,0.25)]"
             >
               {subChips}
             </motion.div>
@@ -245,7 +232,7 @@ export default function FilterChips({
         </AnimatePresence>
       ) : (
         activeGroup && (
-          <div className="no-scrollbar flex gap-1 overflow-x-auto border border-[var(--fg)] p-1">
+          <div className="no-scrollbar -mx-3 flex overflow-x-auto border-b border-[var(--line)] px-0.5">
             {subChips}
           </div>
         )
