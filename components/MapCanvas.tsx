@@ -98,9 +98,15 @@ const PIN_CSS = `
 `;
 
 // 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
+// [12-20 핀 정리] 지도 이름표는 짧게 — 법인 표기를 떼고 12자 넘으면 줄임(전체 이름은 카드·목록·상세에).
+function shortName(name: string): string {
+  const s = name.replace(/^\s*(\(주\)|㈜|주식회사)\s*|\s*(\(주\)|㈜|주식회사)\s*$/g, "").trim() || name;
+  return [...s].length > 12 ? [...s].slice(0, 11).join("") + "…" : s;
+}
+
 function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean; n?: number }): { html: string; hit: number } {
   const d = opts.selected ? 34 : opts.n ? 26 : 12;
-  const hit = Math.max(d, 28);
+  const hit = Math.max(d, 40); // 보이는 점은 작아도 손가락이 닿는 곳은 40px
   const num = opts.n ? String(opts.n).padStart(2, "0") : "";
   const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const meta = [sub, formatDistance(place.distanceM), place.address].filter(Boolean).join(" · ");
@@ -108,7 +114,7 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
     html:
       `<div class="gm-pn${opts.selected ? " gm-on" : ""}" style="width:${hit}px;height:${hit}px;--r:${d / 2}px">` +
       `<span class="gm-dt${num ? " gm-no" : ""}" style="width:${d}px;height:${d}px">${num}</span>` +
-      (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" && !opts.selected ? " gm-lb-l" : ""}">${esc(place.placeName)}</span>` : "") +
+      (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" && !opts.selected ? " gm-lb-l" : ""}">${esc(shortName(place.placeName))}</span>` : "") +
       `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
       "</div>",
     hit,
@@ -155,7 +161,7 @@ function sponsorPinHtml(place: Place, full: boolean): string {
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
   // [12-20 「핀 지저분」] 알약 테두리를 걷고 다른 이름표와 같은 12px 글자로 — 광고가 1위 핀보다 세 보이지 않게, 구별은 사진이.
-  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx">${esc(place.placeName)}</span></div>`;
+  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx">${esc(shortName(place.placeName))}</span></div>`;
 }
 
 const PIN_HALF = 13;
@@ -450,7 +456,7 @@ export default function MapCanvas({
       const sp = id ? places.find((p) => p.placeId === id) : null;
       if (!sp) continue;
       const o = toW(sp.coordinates[1], sp.coordinates[0]);
-      covers.push({ x0: o.x - 30, x1: o.x + 30 + labelWidth(sp.placeName, 14) + 24, y0: o.y - 26, y1: o.y + 26 });
+      covers.push({ x0: o.x - 30, x1: o.x + 30 + labelWidth(shortName(sp.placeName), 14) + 24, y0: o.y - 26, y1: o.y + 26 });
     }
     // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
     // 40개를 다 빼면 한 동네에 번호 핀이 겹겹이 쌓여, 목록 첫 화면에 보이는 만큼만 뺀다.
@@ -469,21 +475,22 @@ export default function MapCanvas({
       .filter((g) => g.members[0].partner === "ad")
       .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
       .forEach((g, rank) => {
-        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(g.members[0].placeName, 12) + 8, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
+        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(shortName(g.members[0].placeName), 12) + 8, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
         const full = !adBoxes.some((b) => overlaps(b, fullBox));
         adFull.set(g, { full, rank });
         adBoxes.push(full ? fullBox : { x0: g.x - SP_S / 2, x1: g.x + SP_S / 2, y0: g.y - SP_S / 2, y1: g.y + SP_S / 2 });
       });
     // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
     const labelSide = new Map<PinGroup<Place>, true | "left">();
-    if (tier === "near") {
+    // [12-20 핀 정리] 휴대폰은 카드가 이름을 맡는다 — 지도 이름표는 PC에서만(고른 핀·광고 핀 이름은 그대로).
+    if (tier === "near" && isDesktopRef.current) {
       const taken: { x0: number; x1: number; y0: number; y1: number }[] = singles.map((s) => ({ x0: s.x - 8, x1: s.x + 8, y0: s.y - 8, y1: s.y + 8 }));
       taken.push(...adBoxes); // 광고 핀 자리는 다른 이름표가 피한다
       const hits = (r: { x0: number; x1: number; y0: number; y1: number }) =>
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
       const order = [...singles].filter((s) => s.members[0].partner !== "ad").sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
       for (const s of order) {
-        const w = labelWidth(s.members[0].placeName, 12) + 6; // 알약 테두리를 걷어 여백만
+        const w = labelWidth(shortName(s.members[0].placeName), 12) + 6; // 알약 테두리를 걷어 여백만
         const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
         const left = { x0: s.x - 10 - w, x1: s.x - 10, y0: s.y - 11, y1: s.y + 11 };
         const self = taken.findIndex((t) => t.x0 === s.x - 8 && t.y0 === s.y - 8);
@@ -543,7 +550,8 @@ export default function MapCanvas({
         continue;
       }
       const label = labelSide.get(g) ?? false;
-      const n = numberOf.get(place.placeId);
+      const n0 = numberOf.get(place.placeId);
+      const n = n0 && n0 <= PINNED_NUMBERS ? n0 : undefined; // 목록 첫 화면(01~10)만 번호, 나머지는 점으로 물러난다
       const pin = pinHtml(place, { label, selected: false, n });
       want.set(`p:${place.placeId}:${label === "left" ? 2 : label ? 1 : 0}:${n ?? 0}`, {
         html: pin.html,
