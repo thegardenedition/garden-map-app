@@ -266,21 +266,24 @@ export const PIN_NATURAL: Record<SubId, string> = {
   garden: "#ad7f00",
 };
 export const PIN_NATURAL_PROJECT = "#7a5ea0"; // 붓꽃
-export const PIN_PICKED = "#b93e28"; // 단풍 — 고른 핀
+export const PIN_PICKED = "#D4FF3A"; // [D안 12-20] 형광 연두 — 고른 핀 (예전 단풍 #b93e28)
+export const PIN_INK = "#0D0D0D";
 
 export function naturalPinColor(group: GroupId, sub?: SubId | null): string {
-  return (sub && PIN_NATURAL[sub]) || PIN_NATURAL[GROUP_FALLBACK[group]] || PIN_NATURAL.general;
+  // [D안 12-20] 핀은 모두 먹색 한 가지 — 분야는 핀 속 그림이 말한다. 분야색으로 되돌리려면 아래 줄을 살린다.
+  void group; void sub; return PIN_INK;
+  // return (sub && PIN_NATURAL[sub]) || PIN_NATURAL[GROUP_FALLBACK[group]] || PIN_NATURAL.general;
 }
 
 // 뾰족한 끝은 viewBox(36×46) 의 (18, 43). 그림 폭을 주면 높이와 끝점이 같은 비율로 따라온다.
 export const RHYTHM_TIP_RATIO = 43 / 46;
-export function rhythmPinSvg(color: string, iconPath: string, width: number): string {
+export function rhythmPinSvg(color: string, iconPath: string, width: number, ink = "#fff"): string {
   const h = Math.round((width * 46) / 36);
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 36 46" aria-hidden="true">` +
     '<path d="M4 4H32V32H23.5L18 43L12.5 32H4z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>' +
     `<path d="M5.4 5.4H30.6V30.6H22.6L18 40L13.4 30.6H5.4z" fill="${color}"/>` +
-    '<g transform="translate(8.4 8.4) scale(.8)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    `<g transform="translate(8.4 8.4) scale(.8)" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">` +
     iconPath +
     "</g></svg>"
   );

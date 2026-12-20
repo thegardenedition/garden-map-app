@@ -136,7 +136,7 @@ export default function BottomSheet({
    * "바텀 시트"라는 인상이 계속 남아 어중간해 보인다. 그 상태에서만 각지게 바꿔서 하나의
    * 독립된 화면(페이지)처럼 보이게 한다. peek/half 로 돌아가면 다시 둥글어진다.
    */
-  const sheetRadius = snap === "full" ? "rounded-t-none" : "";
+  const sheetRadius = snap === "full" ? "rounded-t-none" : "rounded-t-[26px]"; // [D안 12-20] 둥근 시트
 
   return (
     <motion.div
@@ -182,7 +182,7 @@ export default function BottomSheet({
           onKeyDown={handleHandleKeyDown}
           aria-label={dragHandleLabel}
         >
-          <div className="h-[5px] w-9 bg-[#e2e5e3]" />
+          <div className="h-[5px] w-9 rounded-full bg-[#d4d4cf]" />
         </div>
         {children}
       </motion.div>

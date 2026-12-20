@@ -37,7 +37,7 @@ export default function TopBar({
   }
 
   return (
-    <div className="relative flex h-14 items-center gap-0.5 border-b border-[#e2e5e3] bg-white pl-1 pr-1.5">
+    <div className="relative mx-3 mt-3 flex h-12 items-center gap-0.5 rounded-full border-2 border-[var(--color-deep-blue)] bg-white pl-1 pr-2 shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)]">
       <button
         onClick={() => onSubmit()}
         aria-label="검색"
@@ -57,13 +57,13 @@ export default function TopBar({
           }
         }}
         placeholder="조경, 잔디, 수목원 검색"
-        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[#111111] outline-none placeholder:text-[#8f9993]"
+        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[#111111] outline-none placeholder:text-[#6b6b66]"
       />
       <select
         value={region}
         onChange={(e) => setRegion(e.target.value as typeof region)}
         aria-label="지역"
-        className="min-h-[44px] flex-shrink-0 bg-transparent px-1 text-[13px] font-semibold text-[#5b6660] outline-none"
+        className="min-h-[44px] flex-shrink-0 bg-transparent px-1 text-[13px] font-bold text-[#0D0D0D] outline-none"
         style={{ maxWidth: 72 }}
       >
         {REGION_LIST.map((r) => (

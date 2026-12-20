@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, naturalPinColor, InfoIcon } from "@/lib/icons";
+import { CategoryIcon, InfoIcon } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import ShareButton from "./ShareButton";
@@ -34,7 +34,6 @@ const LEAD_ENTRY_OPEN = process.env.NEXT_PUBLIC_LEAD_ENTRY_OPEN === "1";
 // (실제 이동은 아래 별도 "홈페이지" 버튼에서만 됐다). value를 <a>로 바꿔 그 자리에서 바로
 // 눌러 이동할 수 있게 한다. href가 없으면(정보 자체가 없을 때) 예전처럼 일반 텍스트로 둔다.
 function InfoRow({
-  icon,
   label,
   value,
   muted,
@@ -47,20 +46,20 @@ function InfoRow({
   href?: string | null;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 border-b border-[#f4f6f4] py-[7px] text-[13px] last:border-b-0">
-      <span className="flex w-4 flex-shrink-0 items-center justify-center pt-[1px] text-[#8f9993]">{icon}</span>
-      <span className="w-16 flex-shrink-0 font-bold text-[#8f9993]">{label}</span>
+    <div className="flex min-w-0 items-start gap-2.5 border-b border-[var(--line)] py-2 text-[13px] last:border-b-0">
+      {/* [D안 12-20] 줄마다 붙던 회색 아이콘은 뺐다 — 라벨이 이미 말한다. */}
+      <span className="w-16 flex-shrink-0 font-bold text-[var(--fg-2)]">{label}</span>
       {href ? (
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-w-0 flex-1 break-words text-[var(--color-deep-blue)] underline underline-offset-2"
+          className="min-w-0 flex-1 break-words text-[var(--fg)] underline underline-offset-2"
         >
           {value}
         </a>
       ) : (
-        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[#c5ccc7]" : "text-[#3a3f3b]"}`}>{value || "정보없음"}</span>
+        <span className={`min-w-0 flex-1 break-words ${muted ? "text-[var(--fg-2)]" : "text-[var(--fg)]"}`}>{value || "정보없음"}</span>
       )}
     </div>
   );
@@ -117,17 +116,12 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
   return (
     <div>
-      <span className="tp-caption mb-2 inline-flex items-center gap-1.5 bg-[rgba(18,53,36,0.08)] px-3 py-1 text-[var(--color-deep-blue)]">
-        <CategoryIcon
-          group={place.categoryDepth1}
-          sub={place.categoryDepth2}
-          size={14}
-          color={naturalPinColor(place.categoryDepth1, place.categoryDepth2)}
-        />
+      <span className="tp-caption mb-3 inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--fg)] px-3 py-1 text-[var(--fg)]">
+        <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={14} />
         {place.categoryDepth2 && subDef?.label}
       </span>
-      <h3 className="tp-title mb-1 break-words text-[#111111]">{place.placeName}</h3>
-      <p className="tp-body mb-2.5 break-words text-[#5b6660]">{place.address}</p>
+      <h3 className="tp-title mb-1.5 break-words text-[var(--fg)]">{place.placeName}</h3>
+      <p className="tp-body mb-3 break-words text-[var(--fg-2)]">{place.address}</p>
 
       {place.source === "registry" ? (
         /* [대장 출처] 한국수목원정원관리원이 직접 관리하는 값이라 외부에 다시 물어볼 필요가 없다.
@@ -202,7 +196,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       ) : (
         <div>
           {place.description && (
-            <p className="mb-2 text-pretty text-[13px] leading-relaxed text-[#5b6660]">{place.description}</p>
+            <p className="mb-2 text-pretty text-[13px] leading-relaxed text-[var(--fg-2)]">{place.description}</p>
           )}
           <InfoRow icon={<InfoIcon name="phone" />} label="전화" value={place.contact} muted={!place.contact} />
           <InfoRow
@@ -231,25 +225,25 @@ export default function DetailContent({ place, region }: { place: Place; region:
       )}
 
       {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
-      <div className="mt-3.5 flex gap-1.5">
+      {/* [D안 12-20] 전화가 주인공 — 형광 연두 한 줄에 번호까지. 길찾기는 그 아래 테두리 알약. */}
+      <div className="mt-4 flex flex-col gap-2">
         {tel && (
           <a
             href={`tel:${tel}`}
-            className="flex h-11 flex-1 items-center justify-center gap-1.5 bg-[var(--color-deep-blue)] text-[14px] font-bold text-white"
+            className="flex h-14 items-center justify-between rounded-full bg-[var(--color-lime)] px-5 text-[16px] font-extrabold text-[#0D0D0D]"
           >
-            <InfoIcon name="phone" size={15} />
-            전화
+            전화 걸기
+            <span className="tp-num text-[14px]">{tel}</span>
           </a>
         )}
         <a
           href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
           target="_blank"
           rel="noopener noreferrer"
-          className={`flex h-11 flex-1 items-center justify-center gap-1.5 text-[14px] font-bold ${
-            tel ? "border border-[#c5ccc7] text-[#111111]" : "bg-[var(--color-deep-blue)] text-white"
+          className={`flex items-center justify-center rounded-full text-[15px] font-bold ${
+            tel ? "h-12 border-[1.5px] border-[var(--fg)] text-[var(--fg)]" : "h-14 bg-[var(--color-lime)] text-[#0D0D0D]"
           }`}
         >
-          <InfoIcon name="pin" size={15} />
           길찾기
         </a>
       </div>
@@ -257,7 +251,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       <div className="mt-2 flex flex-wrap gap-2">
         {(place.homepageDirect || naverHomepage.data) && (
           <a
-            className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
+            className="tp-caption rounded-full border-[1.5px] border-[var(--fg)] px-4 py-2.5 text-[var(--fg)]"
             href={place.homepageDirect || naverHomepage.data!}
             target="_blank"
             rel="noopener noreferrer"
@@ -272,7 +266,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             네이버 단독 결과는 이 값이 없어 버튼 자체가 안 뜬다. */}
         {place.homepage && (
           <a
-            className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
+            className="tp-caption rounded-full border-[1.5px] border-[var(--fg)] px-4 py-2.5 text-[var(--fg)]"
             href={place.homepage}
             target="_blank"
             rel="noopener noreferrer"
@@ -297,7 +291,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
         <motion.button
           whileTap={{ scale: 0.95 }}
           onClick={() => setLeadModalOpen(true)}
-          className="tp-cta sticky bottom-0 mt-5 w-full bg-[var(--color-deep-blue)] py-3.5 text-white"
+          className="tp-cta sticky bottom-0 mt-5 w-full rounded-full bg-[var(--color-lime)] py-3.5 text-[#0D0D0D]"
         >
           믿을 수 있는 정원전문가 찾기
         </motion.button>
@@ -307,7 +301,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
           href="https://chgreen.co.kr/gardend/gd_list.html"
           target="_blank"
           rel="noopener noreferrer"
-          className="tp-cta sticky bottom-0 mt-5 block w-full bg-[var(--color-deep-blue)] py-3.5 text-center text-white"
+          className="tp-cta sticky bottom-0 mt-5 block w-full rounded-full bg-[var(--color-lime)] py-3.5 text-center text-[#0D0D0D]"
         >
           나만의 정원전문가 찾기 ↗
         </motion.a>

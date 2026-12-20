@@ -574,7 +574,7 @@ export default function Page() {
                   onClick={() => setFiltersCollapsed((v) => !v)}
                   aria-expanded={!filtersCollapsed}
                   aria-label="필터 펼치기/접기"
-                  className="flex h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap border-b border-r border-[#e2e5e3] bg-white px-3 text-[13px] font-semibold text-[var(--color-deep-blue)]"
+                  className="ml-3 mt-2 flex h-10 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white px-3.5 text-[13px] font-bold text-[var(--color-deep-blue)]"
                 >
                   필터{activeGroupLabel ? ` · ${activeGroupLabel}` : ""} {filtersCollapsed ? "▾" : "▴"}
                 </button>
@@ -617,7 +617,7 @@ export default function Page() {
             {showResearchHere && (
               <button
                 onClick={handleResearchHere}
-                className="tp-caption pointer-events-auto bg-white px-4 py-2.5 text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+                className="tp-caption pointer-events-auto rounded-full bg-[var(--color-deep-blue)] px-4 py-2.5 text-white shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
               >
                 ⟳ 이 근처에서 찾기
               </button>
@@ -625,7 +625,7 @@ export default function Page() {
             {!isBrowseMode && (
               <button
                 onClick={exitToBrowse}
-                className="tp-caption pointer-events-auto bg-white px-3 py-2 text-[12px] text-[var(--color-deep-blue)]/80 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+                className="tp-caption pointer-events-auto rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white px-3 py-2 text-[12px] text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
               >
                 지도 탐색으로 ✕
               </button>
@@ -644,7 +644,7 @@ export default function Page() {
           // [두 버튼을 한 덩어리로] 예전엔 원형 버튼 두 개가 각자 그림자를 지고 따로 떠 있어
           // 지도 위에 얹힌 장치가 하나 더 있는 것처럼 보였다. 기능은 그대로 두고(따로따로
           // 누른다) 테두리 하나 안에 묶어 그림자 하나·경계 하나로 줄인다.
-          <div className="pointer-events-auto flex flex-col divide-y divide-[#e2e5e3] overflow-hidden border border-[#e2e5e3] bg-white text-[#111111] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.18)]">
+          <div className="pointer-events-auto flex flex-col divide-y divide-[#e6e6e2] overflow-hidden rounded-[24px] border-2 border-[#0D0D0D] bg-white text-[#0D0D0D] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.25)]">
             <button
               onClick={() => setMapUiHidden((v) => !v)}
               aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
@@ -676,16 +676,15 @@ export default function Page() {
             건수는 원래 따로 있을 이유가 없었다. 합쳐서 그 높이를 되찾는다.
             "지도 탐색으로 ✕"는 위쪽 지도 위 버튼으로 옮겨서 여기서는 뺐다 — 검색만 그만두고
             싶을 때 시트를 열어보지 않아도 바로 눈에 들어오는 자리가 낫다고 판단했다. */}
-        <div className="flex flex-shrink-0 items-center gap-2 px-[18px] pb-1.5">
-          <span className="tp-caption min-w-0 truncate text-[var(--color-deep-blue)]">
-            {statusLabel}
-            <span className="ml-1.5 text-[12px] font-normal tabular-nums text-[#5b6660]">
-              {isFetchingResults ? "검색 중…" : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
-            </span>
+        <div className="flex flex-shrink-0 items-end gap-1.5 px-[18px] pb-2">
+          {/* [D안 12-20] 건수를 크게 — 지금 몇 곳이 보이는지가 이 시트의 첫 정보다. */}
+          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[28px] leading-none text-[#0D0D0D]">{places.length}</span>}
+          <span className="min-w-0 truncate text-[12px] font-bold text-[#0D0D0D]">
+            {isFetchingResults ? "검색 중…" : hasSearched ? `곳 · ${statusLabel}${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : statusLabel}
           </span>
           {/* 지도를 직접 연 사람이 매거진그린으로 돌아갈 길. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
           {mounted && (
-            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[12px] font-semibold text-[#5b6660]">
+            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[12px] font-bold text-[#55554F]">
               매거진그린 ↗
             </a>
           )}

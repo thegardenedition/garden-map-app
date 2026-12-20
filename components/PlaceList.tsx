@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { CategoryIcon, naturalPinColor } from "@/lib/icons";
+import { CategoryIcon } from "@/lib/icons";
 import EmptyState from "./EmptyState";
 
 // [리스트 가상화] 뷰포트에 보이는 행만 렌더링해 결과가 수백~수천 건이어도 DOM 노드 수를 상수로 유지한다.
@@ -45,7 +45,6 @@ export default function PlaceList({
               group={place.categoryDepth1}
               sub={place.categoryDepth2}
               size={12}
-              color={naturalPinColor(place.categoryDepth1, place.categoryDepth2)}
             />
           );
           return (
@@ -63,18 +62,18 @@ export default function PlaceList({
               className="flex flex-col items-start justify-center border-b border-[#eef0ee] px-[18px] text-left transition-colors duration-150 active:bg-[#f4f6f4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="tp-caption inline-flex items-center gap-1 bg-[rgba(18,53,36,0.08)] px-2 py-0.5 text-[12px] text-[var(--color-deep-blue)]">
+                <span className="tp-caption inline-flex items-center gap-1 rounded-full bg-[#EFEFEB] px-2.5 py-0.5 text-[12px] text-[#0D0D0D]">
                   {icon}
                   {subLabel?.label ?? ""}
                 </span>
                 {place.distanceM != null && (
-                  <span className="tp-caption bg-[rgba(11,138,90,0.1)] px-2 py-0.5 text-[12px] text-[var(--color-deep-blue)]">
+                  <span className="tp-num rounded-full bg-[#EFEFEB] px-2.5 py-0.5 text-[12px] text-[#0D0D0D]">
                     {formatDistance(place.distanceM)}
                   </span>
                 )}
               </div>
-              <div className="tp-name text-[15px] text-[#111111]">{place.placeName}</div>
-              <div className="text-[12px] text-[#5b6660]">{place.address}</div>
+              <div className="tp-name text-[16px] text-[#0D0D0D]">{place.placeName}</div>
+              <div className="text-[12px] text-[#55554F]">{place.address}</div>
             </button>
           );
         })}

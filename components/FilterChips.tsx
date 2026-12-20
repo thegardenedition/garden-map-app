@@ -46,19 +46,17 @@ function GroupChip({
       <button
         onClick={onClick}
         aria-pressed={active}
-        className={`relative flex h-11 flex-shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[14px] font-semibold transition-colors duration-200 ${
-          active ? "text-[var(--color-deep-blue)]" : "text-[#5b6660]"
-        }`}
+        className="relative flex h-10 flex-shrink-0 items-center whitespace-nowrap rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white px-3.5 text-[13px] font-bold text-[var(--color-deep-blue)]"
       >
-        {group && <CategoryIcon group={group} size={14} color={naturalPinColor(group)} />}
-        {children}
+        {/* [D안 12-20] 밑줄 탭 → 알약. 고른 칩만 먹색으로 채운다. 분류 색 아이콘은 뺐다(장식). */}
         {active && (
           <motion.div
             layoutId="groupTabUnderline"
-            className="absolute inset-x-3 bottom-0 h-[2px] bg-[var(--color-deep-blue)]"
+            className="absolute inset-[-1.5px] rounded-full bg-[var(--color-deep-blue)]"
             transition={CHIP_HIGHLIGHT_TRANSITION}
           />
         )}
+        <span className={`relative z-10 transition-colors duration-200 ${active ? "text-white" : ""}`}>{children}</span>
       </button>
     );
   return (
@@ -100,14 +98,14 @@ function SubChip({
       onClick={onClick}
       aria-pressed={active}
       className={[
-        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[12px] font-semibold",
+        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-deep-blue)] px-3 py-2 text-[12px] font-bold",
         active ? "" : "ring-1 ring-inset ring-white/25",
       ].join(" ")}
     >
       {active && (
         <motion.div
           layoutId="subChipHighlight"
-          className="absolute inset-0 bg-[var(--color-neon-yellow)]"
+          className="absolute inset-0 rounded-full bg-[var(--color-lime)]"
           transition={CHIP_HIGHLIGHT_TRANSITION}
         />
       )}
@@ -207,11 +205,11 @@ export default function FilterChips({
 
   return (
     <div ref={rootRef} className={isPopover ? "relative flex flex-col gap-2" : "flex flex-col gap-2"}>
-      <div className={isPopover ? "flex items-center border-b border-[#e2e5e3] bg-white" : "flex items-center gap-2"}>
+      <div className={isPopover ? "flex items-center pl-3 pr-2 pt-2" : "flex items-center gap-2"}>
         {/* 칩이 화면보다 넓어 잘릴 때, 잘린 자리가 고장난 것처럼 보이지 않도록 오른쪽 끝을
             흐리게 지운다 — 더 있으니 밀어보라는 신호. */}
         <div
-          className={`no-scrollbar flex min-w-0 flex-1 overflow-x-auto ${isPopover ? "px-1" : "gap-2"}`}
+          className={`no-scrollbar flex min-w-0 flex-1 overflow-x-auto ${isPopover ? "gap-1.5" : "gap-2"}`}
           style={{ maskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)", WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)" }}
         >
           <GroupChip tab={isPopover} active={!activeGroup} onClick={() => setActiveGroup(null)}>
@@ -232,7 +230,7 @@ export default function FilterChips({
             title="초기화"
             className={
               isPopover
-                ? "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--color-deep-blue)]"
+                ? "ml-1.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--color-deep-blue)] bg-white text-[16px] leading-none text-[var(--color-deep-blue)]"
                 : "flex h-9 w-9 flex-shrink-0 items-center justify-center border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
             }
           >
@@ -250,7 +248,7 @@ export default function FilterChips({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="no-scrollbar absolute left-3 right-3 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
+              className="no-scrollbar absolute left-3 right-3 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto rounded-[24px] bg-[var(--color-deep-blue)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
             >
               {subChips}
             </motion.div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { CategoryIcon, InfoIcon, naturalPinColor } from "@/lib/icons";
+import { CategoryIcon } from "@/lib/icons";
 import { kakaoDirLink } from "@/lib/api";
 
 // shortcut: 카드는 앞에서부터 40장만 그린다(가로 넘기기라 그 뒤는 거의 안 본다). 전부 봐야 하면 「목록」.
@@ -40,32 +40,31 @@ export default function PlaceCards({
   return (
     <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-3" style={{ scrollPaddingInline: 16 }}>
       {shown.map((place, i) => {
-        const color = naturalPinColor(place.categoryDepth1, place.categoryDepth2);
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
         const region = place.address.split(" ").slice(0, 2).join(" ");
         const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
         return (
           <article
             key={place.placeId}
-            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start border border-[#e2e5e3] bg-white"
+            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start overflow-hidden rounded-[22px] border-2 border-[#0D0D0D] bg-white"
           >
             {place.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={place.photoUrl} alt="" loading="lazy" className="w-[96px] flex-shrink-0 object-cover" />
             )}
-            <div className="flex min-w-0 flex-1 flex-col p-3">
+            <div className="flex min-w-0 flex-1 flex-col p-3.5">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="flex items-center gap-1 text-[12px] font-semibold" style={{ color }}>
-                  <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} color={color} />
+                <span className="flex items-center gap-1 text-[12px] font-bold text-[#0D0D0D]">
+                  <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} />
                   {subLabel}
-                  <span className="ml-auto font-normal tabular-nums text-[#5b6660]">
+                  <span className="tp-num ml-auto text-[#55554F]">
                     {i + 1} / {places.length}
                   </span>
                 </span>
-                <span className="tp-name mt-0.5 block truncate text-[17px] text-[#111111]">
+                <span className="tp-name mt-1 block truncate text-[19px] text-[#0D0D0D]">
                   {place.placeName}
                 </span>
-                <span className="block truncate text-[13px] text-[#5b6660]">
+                <span className="block truncate text-[13px] text-[#55554F]">
                   {region}
                   {place.distanceM != null && ` · ${formatDistance(place.distanceM)}`}
                 </span>
@@ -74,9 +73,8 @@ export default function PlaceCards({
                 {tel && (
                   <a
                     href={`tel:${tel}`}
-                    className="flex h-10 flex-1 items-center justify-center gap-1.5 bg-[var(--color-deep-blue)] text-[13px] font-bold text-white"
+                    className="flex h-11 flex-1 items-center justify-center rounded-full bg-[var(--color-lime)] text-[14px] font-extrabold text-[#0D0D0D]"
                   >
-                    <InfoIcon name="phone" size={14} />
                     전화
                   </a>
                 )}
@@ -84,11 +82,10 @@ export default function PlaceCards({
                   href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex h-10 flex-1 items-center justify-center gap-1.5 text-[13px] font-bold ${
-                    tel ? "border border-[#c5ccc7] text-[#111111]" : "bg-[var(--color-deep-blue)] text-white"
+                  className={`flex h-11 flex-1 items-center justify-center rounded-full text-[14px] font-bold ${
+                    tel ? "border-[1.5px] border-[#0D0D0D] text-[#0D0D0D]" : "bg-[var(--color-lime)] text-[#0D0D0D]"
                   }`}
                 >
-                  <InfoIcon name="pin" size={14} />
                   길찾기
                 </a>
               </div>
