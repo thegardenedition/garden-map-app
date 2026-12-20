@@ -73,6 +73,7 @@ const PIN_CSS = `
 .gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:14px;box-shadow:0 3px 6px rgba(15,46,32,.35)}
 .gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:#F7F5F0;border:1px solid ${PIN_INK};border-radius:999px;padding:3px 9px;pointer-events:none}
 .gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px}
+.gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 4px)}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -89,7 +90,7 @@ const PIN_CSS = `
 `;
 
 // 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
-function pinHtml(place: Place, opts: { label: boolean; selected: boolean; n?: number }): { html: string; hit: number } {
+function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean; n?: number }): { html: string; hit: number } {
   const d = opts.selected ? 34 : opts.n ? 26 : 12;
   const hit = Math.max(d, 28);
   const num = opts.n ? String(opts.n).padStart(2, "0") : "";
@@ -99,7 +100,7 @@ function pinHtml(place: Place, opts: { label: boolean; selected: boolean; n?: nu
     html:
       `<div class="gm-pn${opts.selected ? " gm-on" : ""}" style="width:${hit}px;height:${hit}px;--r:${d / 2}px">` +
       `<span class="gm-dt${num ? " gm-no" : ""}" style="width:${d}px;height:${d}px">${num}</span>` +
-      (opts.label || opts.selected ? `<span class="gm-lb">${esc(place.placeName)}</span>` : "") +
+      (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" && !opts.selected ? " gm-lb-l" : ""}">${esc(place.placeName)}</span>` : "") +
       `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
       "</div>",
     hit,
@@ -109,6 +110,15 @@ function pinHtml(place: Place, opts: { label: boolean; selected: boolean; n?: nu
 const PIN_HALF = 13;
 // 개수가 많아도 56px 에서 멈춘다 — 휴대폰에서 원 하나가 화면을 덮지 않게.
 // 12-20: 크기는 세 단계만(10 미만·100 미만·그 이상) — 매끈한 비례보다 한눈에 구별된다.
+// 이름표 폭(px). 캔버스로 실제 글자를 잰다 — 고정 130px 로 가정하면 짧은 이름은 괜히 숨고 긴 이름은 겹친다.
+let measureCtx: CanvasRenderingContext2D | null = null;
+function labelWidth(text: string, size: number): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * size;
+  measureCtx.font = `${size === 14 ? 700 : 600} ${size}px Pretendard, sans-serif`;
+  return Math.ceil(measureCtx.measureText(text).width);
+}
+
 const clusterSize = (count: number) => (count < 10 ? 24 : count < 100 ? 30 : 40);
 
 function clusterHtml(count: number): { html: string; hit: number } {
@@ -126,14 +136,22 @@ export interface PinGroup<T> {
   members: T[];
 }
 
-// 화면 픽셀 거리로 묶는다(먼저 온 핀이 묶음의 기준점).
+// [12-20 지도 개선] 세계 픽셀 격자 칸으로 묶는다. 예전엔 「먼저 온 핀이 기준점」이라 지도를 조금만 끌어도
+// 묶음 위치·숫자가 튀었다. 격자는 줌이 같으면 칸이 고정이라 끌어도 그대로다. 원은 무리의 가운데(평균)에 둔다.
 export function groupPins<T>(points: { item: T; x: number; y: number }[], radius: number): PinGroup<T>[] {
-  const groups: PinGroup<T>[] = [];
+  const cells = new Map<string, { sx: number; sy: number; members: T[] }>();
   for (const p of points) {
-    const g = groups.find((g) => Math.abs(g.x - p.x) < radius && Math.abs(g.y - p.y) < radius);
-    if (g) g.members.push(p.item);
-    else groups.push({ x: p.x, y: p.y, members: [p.item] });
+    const k = `${Math.floor(p.x / radius)}:${Math.floor(p.y / radius)}`;
+    const c = cells.get(k);
+    if (c) {
+      c.sx += p.x;
+      c.sy += p.y;
+      c.members.push(p.item);
+    } else cells.set(k, { sx: p.x, sy: p.y, members: [p.item] });
   }
+  const groups: PinGroup<T>[] = [...cells.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, c]) => ({ x: c.sx / c.members.length, y: c.sy / c.members.length, members: c.members }));
   // 숫자 원은 개수만큼 커지므로, 원이 이웃(원이나 핀)과 닿으면 큰 쪽으로 합친다. 더 닿는 게 없을 때까지.
   const half = (g: PinGroup<T>) => (g.members.length > 1 ? clusterSize(g.members.length) / 2 : PIN_HALF);
   for (let merged = true; merged; ) {
@@ -142,9 +160,11 @@ export function groupPins<T>(points: { item: T; x: number; y: number }[], radius
       for (let j = i + 1; j < groups.length && !merged; j++) {
         const a = groups[i];
         const b = groups[j];
-        if (a.members.length + b.members.length < 3) continue; // 핀 둘은 처음 묶음에서 이미 걸렀다
         if (Math.hypot(a.x - b.x, a.y - b.y) >= half(a) + half(b) + 2) continue;
         const [big, small] = a.members.length >= b.members.length ? [a, b] : [b, a];
+        const n = big.members.length + small.members.length;
+        big.x = (big.x * big.members.length + small.x * small.members.length) / n;
+        big.y = (big.y * big.members.length + small.y * small.members.length) / n;
         big.members.push(...small.members);
         groups.splice(groups.indexOf(small), 1);
         merged = true;
@@ -348,41 +368,91 @@ export default function MapCanvas({
     const zoom = map.getZoom();
     const tier = zoom < TIER_MID_ZOOM ? "far" : zoom < TIER_NEAR_ZOOM ? "mid" : "near";
     const proj = map.getProjection();
+    // 세계 픽셀(지도를 끌어도 같은 곳은 같은 값). fromCoordToOffset 은 화면 기준이라 끌 때마다 격자가 밀린다.
+    // 화면 1px 당 세계 좌표 비율을 두 점(가운데·북동 모서리)으로 잰다 — 2^줌 으로 가정하면 SDK 내부 배율과 어긋난다.
+    const c0 = map.getCenter();
+    const c1 = map.getBounds().getNE();
+    const ws =
+      Math.hypot(proj.fromCoordToOffset(c1).x - proj.fromCoordToOffset(c0).x, proj.fromCoordToOffset(c1).y - proj.fromCoordToOffset(c0).y) /
+        Math.hypot(proj.fromCoordToPoint(c1).x - proj.fromCoordToPoint(c0).x, proj.fromCoordToPoint(c1).y - proj.fromCoordToPoint(c0).y) || Math.pow(2, zoom);
+    const toW = (lat: number, lng: number) => {
+      const p = proj.fromCoordToPoint(new N.LatLng(lat, lng));
+      return { x: p.x * ws, y: p.y * ws };
+    };
     const points: { item: Place; x: number; y: number }[] = [];
     for (const place of places) {
       if (place.placeId === selectedPlaceId || place.placeId === previewPlaceId) continue; // 고른 핀·지금 카드 핀은 따로 그린다
       const [lng, lat] = place.coordinates;
       if (!lat || !lng) continue;
-      const o = proj.fromCoordToOffset(new N.LatLng(lat, lng));
+      const o = toW(lat, lng);
       points.push({ item: place, x: o.x, y: o.y });
     }
-    const groups = groupPins(points, GROUP_RADIUS_PX[tier]);
+    // [12-20 지도 개선] 고른 핀·카드 핀(이름표 포함) 밑에 깔리는 묶음·핀은 잠깐 비킨다 — 「01」 밑에 「151」이 비치지 않게.
+    const covers: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    for (const id of [selectedPlaceId, previewPlaceId]) {
+      const sp = id ? places.find((p) => p.placeId === id) : null;
+      if (!sp) continue;
+      const o = toW(sp.coordinates[1], sp.coordinates[0]);
+      covers.push({ x0: o.x - 30, x1: o.x + 30 + labelWidth(sp.placeName, 14) + 24, y0: o.y - 26, y1: o.y + 26 });
+    }
+    const groups = groupPins(points, GROUP_RADIUS_PX[tier]).filter(
+      (g) => !covers.some((c) => g.x > c.x0 && g.x < c.x1 && g.y > c.y0 && g.y < c.y1),
+    );
     const singles = groups.filter((g) => g.members.length === 1);
+    // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
+    const labelSide = new Map<PinGroup<Place>, true | "left">();
+    if (tier === "near") {
+      const taken: { x0: number; x1: number; y0: number; y1: number }[] = singles.map((s) => ({ x0: s.x - 8, x1: s.x + 8, y0: s.y - 8, y1: s.y + 8 }));
+      const hits = (r: { x0: number; x1: number; y0: number; y1: number }) =>
+        taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
+      const order = [...singles].sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
+      for (const s of order) {
+        const w = labelWidth(s.members[0].placeName, 12) + 20;
+        const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
+        const left = { x0: s.x - 10 - w, x1: s.x - 10, y0: s.y - 11, y1: s.y + 11 };
+        const self = taken.findIndex((t) => t.x0 === s.x - 8 && t.y0 === s.y - 8);
+        const mine = taken.splice(self, 1)[0]; // 제 점과는 겹쳐도 된다
+        if (!hits(right)) {
+          labelSide.set(s, true);
+          taken.push(right);
+        } else if (!hits(left)) {
+          labelSide.set(s, "left");
+          taken.push(left);
+        }
+        taken.push(mine);
+      }
+    }
 
     const want = new Map<string, { html: string; ax: number; ay: number; z: number; pos: any; onClick: () => void }>();
     for (const g of groups) {
       if (g.members.length > 1) {
         const n = g.members.length;
-        // 평균 위치가 아니라 기준점에 그린다 — 평균은 이웃 쪽으로 쏠려 원끼리 겹친다.
-        const pos = new N.LatLng(g.members[0].coordinates[1], g.members[0].coordinates[0]);
+        const pos = proj.fromPointToCoord(new N.Point(g.x / ws, g.y / ws)); // 무리의 가운데
         const c = clusterHtml(n);
+        const members = g.members;
         want.set(`g:${g.members[0].placeId}:${n}`, {
           html: c.html,
           ax: c.hit / 2,
           ay: c.hit / 2,
           z: 2,
           pos,
-          onClick: () => map.morph(pos, Math.min(map.getZoom() + 2, 19), { duration: prefersReducedMotion() ? 0 : 400 }),
+          // 누르면 무조건 두 단계가 아니라, 이 묶음의 곳들이 딱 다 들어오게 확대한다.
+          onClick: () => {
+            const lats = members.map((m) => m.coordinates[1]);
+            const lngs = members.map((m) => m.coordinates[0]);
+            const b = new N.LatLngBounds(new N.LatLng(Math.min(...lats), Math.min(...lngs)), new N.LatLng(Math.max(...lats), Math.max(...lngs)));
+            const z0 = map.getZoom();
+            map.fitBounds(b, { top: 72, right: 56, bottom: 72, left: 56 });
+            if (map.getZoom() <= z0) map.setZoom(Math.min(z0 + 1, 19)); // 한 점에 몰려 있어도 최소 한 단계는 들어간다
+          },
         });
         continue;
       }
       const place = g.members[0];
-      // 가까이에서는 이름을 단다. 오른쪽 이름 자리에 다른 핀이 있으면 그 이름은 숨긴다(겹침 방지).
-      const label =
-        tier === "near" && !singles.some((o) => o !== g && o.x - g.x > -6 && o.x - g.x < 130 && Math.abs(o.y - g.y) < 22);
+      const label = labelSide.get(g) ?? false;
       const n = numberOf.get(place.placeId);
       const pin = pinHtml(place, { label, selected: false, n });
-      want.set(`p:${place.placeId}:${label ? 1 : 0}:${n ?? 0}`, {
+      want.set(`p:${place.placeId}:${label === "left" ? 2 : label ? 1 : 0}:${n ?? 0}`, {
         html: pin.html,
         ax: pin.hit / 2,
         ay: pin.hit / 2,

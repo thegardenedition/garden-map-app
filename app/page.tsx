@@ -266,6 +266,9 @@ export default function Page() {
     : isBrowseMode
     ? browseQuery.isLoading
     : bizQuery.isFetching;
+  // [12-20 지도 개선] 지도를 옮겨 다시 불러오는 동안(이전 결과는 그대로 보이는 중)에도 「불러오는 중」을 알린다.
+  const mapBusy = isNearbyMode ? nearbyQuery.isFetching : isBrowseMode ? browseQuery.isFetching : bizQuery.isFetching;
+  const loadBar = mapBusy ? <div aria-hidden="true" className="gm-loadbar pointer-events-none absolute inset-x-0 h-0.5 overflow-hidden" /> : null;
 
   const places: Place[] = useMemo(() => {
     const list = rawPlaces ?? [];
@@ -511,6 +514,7 @@ export default function Page() {
         />
         <div className="relative h-full flex-1">
           {mapCanvas}
+          {loadBar && <div className="absolute inset-x-0 top-0 z-10">{loadBar}</div>}
           <AnimatePresence>
             {showResearchHere && (
               <motion.div
@@ -564,6 +568,7 @@ export default function Page() {
           searchSuggestOpen ? "z-[var(--z-search-suggest)]" : "z-[var(--z-mobile-topstack)]"
         }`}
       >
+        {loadBar && <div className="absolute inset-x-0 top-full">{loadBar}</div>}
         <AnimatePresence>
           {!mapUiHidden && (
           <motion.div
