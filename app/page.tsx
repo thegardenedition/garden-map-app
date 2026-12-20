@@ -175,7 +175,6 @@ export default function Page() {
   // 펼쳐 두지만, 검색·내 주변 모드로 들어가면 이미 결과가 있는 상태라 칩을 다시 만질 일이
   // 적다. 모드가 바뀌는 순간에만 자동으로 접고 펴며, 그 안에서는 사용자가 직접 눌러
   // 펼치고 접을 수 있다(기능은 그대로 두고 기본 노출만 줄인다).
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   /*
    * [시트가 상단 스택을 덮지 않게]
    * full(90%)로 올리면 시트 윗선이 화면 위 81px 까지 온다. 검색바·필터 칩은 그보다 아래에
@@ -213,9 +212,6 @@ export default function Page() {
 
   // 모드가 바뀌는 순간에만 칩을 자동으로 접고 편다 — 그 안에서 사용자가 직접 편 상태는
   // 같은 모드에 머무는 동안 건드리지 않는다.
-  useEffect(() => {
-    setFiltersCollapsed(!isBrowseMode);
-  }, [isBrowseMode]);
 
   useEffect(() => {
     const measure = () => {
@@ -228,7 +224,7 @@ export default function Page() {
     // mounted: 홈 링크가 마운트된 다음 순간(아래) 스택 높이가 늘어나므로, 그때 한 번 더
     // 재보지 않으면 시트 윗선이 링크와 겹친다. mapUiHidden·filtersCollapsed 도 스택 높이를
     // 바꾸므로 같이 넣는다.
-  }, [showResearchHere, activeGroup, activeSub, mounted, mapUiHidden, filtersCollapsed]);
+  }, [showResearchHere, activeGroup, activeSub, mounted, mapUiHidden]);
 
   const bizQuery = useBizSearch(region, submittedTerm);
   const parkQuery = useParkSearch(submittedTerm);
@@ -462,7 +458,8 @@ export default function Page() {
   }, [places, isBrowseMode, viewport]);
 
   // 핀 번호 = 카드 번호(No. 01…). 카드가 안 보일 땐 번호도 없다. PlaceCards 의 MAX_CARDS(40)와 맞춘다.
-  const cardIds = useMemo(() => (cardsShown ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [cardsShown, cardPlaces]);
+  // 12-20 점검 3: 상세가 열려 카드가 가려졌을 때는 번호도 거둔다(뜻 없는 「03」이 남지 않게).
+  const cardIds = useMemo(() => (cardsShown && !selectedPlaceId ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [cardsShown, selectedPlaceId, cardPlaces]);
 
   const mapCanvas = (
     <MapCanvas
@@ -584,27 +581,21 @@ export default function Page() {
                 속 액자처럼 보인다. _top 은 iframe 이 아닐 때는 그냥 현재 창 이동과 같다.
                 mounted 로 감싼 이유는 위 [모바일 홈 링크의 하이드레이션 문제] 참고. */}
             <div className="pointer-events-auto">
-              <TopBar onSubmit={runSearch} onSuggestOpenChange={setSearchSuggestOpen} onOpenList={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")} />
+              <TopBar
+                onSubmit={runSearch}
+                onSuggestOpenChange={setSearchSuggestOpen}
+                listOpen={sheetSnap === "full"}
+                onOpenList={() => setSheetSnap(sheetSnap === "full" ? "peek" : "full")}
+                clearLabel={isSearchMode ? "검색 지우기" : isNearbyMode ? "내 주변 끄기" : undefined}
+                onClear={exitToBrowse}
+              />
             </div>
             {/* [검색 중엔 칩을 접어 둔다] 탐색 모드에서만 칩을 곧바로 펼쳐 보여주고, 검색·내
                 주변 모드에서는 작은 토글로 접어서 지도 볼 공간을 늘린다. 눌러서 펼치면 필터
                 기능은 그대로 다 쓸 수 있다 — 숨기는 건 기본 노출뿐이다. */}
-            <div className="pointer-events-auto flex items-start">
-              {!isBrowseMode && (
-                <button
-                  onClick={() => setFiltersCollapsed((v) => !v)}
-                  aria-expanded={!filtersCollapsed}
-                  aria-label="필터 펼치기/접기"
-                  className="flex h-11 flex-shrink-0 items-center gap-1 whitespace-nowrap border-b border-r border-[var(--line)] bg-[var(--color-paper)] px-3 text-[13px] font-semibold text-[var(--fg)]"
-                >
-                  필터{activeGroupLabel ? ` · ${activeGroupLabel}` : ""} {filtersCollapsed ? "▾" : "▴"}
-                </button>
-              )}
-              {(isBrowseMode || !filtersCollapsed) && (
-                <div className="min-w-0 flex-1">
-                  <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
-                </div>
-              )}
+            {/* 12-20 점검 5: 검색하면 탭이 「필터 ▾」로 바뀌던 것 — 같은 기능이 두 모양이라 탭 하나로 둔다. */}
+            <div className="pointer-events-auto">
+              <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
             </div>
           </motion.div>
           )}
@@ -625,7 +616,7 @@ export default function Page() {
           243~348 로 2px 겹쳤고 320px 에서는 크게 겹친다. 한 줄 flex 로 묶어 간격을 보장하고,
           좁으면 줄바꿈되게 한다. 껍데기는 터치를 흘려보내고 버튼만 받는다(상단 스택과 같은 이유). */}
       <AnimatePresence>
-        {!mapUiHidden && (showResearchHere || !isBrowseMode) && (
+        {!mapUiHidden && showResearchHere && (
           <motion.div
             key="mobile-float-actions"
             className="pointer-events-none absolute inset-x-3 z-[var(--z-mobile-float-actions)] flex flex-wrap items-center justify-center gap-2"
@@ -643,14 +634,7 @@ export default function Page() {
                 ⟳ 이 근처에서 찾기
               </button>
             )}
-            {!isBrowseMode && (
-              <button
-                onClick={exitToBrowse}
-                className="pointer-events-auto border border-[var(--fg)] bg-[var(--color-paper)] px-3 py-2 text-[13px] text-[var(--fg)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-              >
-                {exitLabel}
-              </button>
-            )}
+            {/* 12-20 점검 6: 「검색 지우기 ✕」는 지도 한가운데가 아니라 검색창 안 ✕ 로 옮겼다(TopBar). */}
           </motion.div>
         )}
       </AnimatePresence>
@@ -712,17 +696,20 @@ export default function Page() {
               {activeGroupLabel}만 ✕
             </button>
           )}
-          {/* 지도를 직접 연 사람이 매거진그린으로 돌아갈 길. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
-          {mounted && (
-            <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta ml-auto flex-shrink-0 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
-              매거진그린
-            </a>
-          )}
         </div>
         {cardsShown ? (
           <PlaceCards places={cardPlaces} onSelect={handleSelect} onActiveChange={setCardPlaceId} />
         ) : (
-          <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} />
+          <>
+            {/* 12-20 점검 3: 목록도 카드와 같은 순서·번호(01…) — 지도 핀 번호와 한 뜻 */}
+            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} />
+            {/* 12-20 점검 8: 매거진그린으로 나가는 길은 건수 줄이 아니라 목록 맨 아래에. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
+            {mounted && (
+              <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta flex-shrink-0 px-6 py-3 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
+                ← 매거진그린으로
+              </a>
+            )}
+          </>
         )}
       </BottomSheet>
 

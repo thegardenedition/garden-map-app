@@ -210,6 +210,11 @@ export default function MapCanvas({
   const onSelectPlaceRef = useRef(onSelectPlace);
   const onPrefetchPlaceRef = useRef(onPrefetchPlace);
   const lastAnimatedSelectionRef = useRef<string | null>(null);
+  // 12-20 점검 1: 상세를 열기 전 지도 위치. 닫을 때 돌아간다 — 안 그러면 확대된 화면 기준으로 목록이 다시 불려 903곳이 3곳이 된다.
+  const savedViewRef = useRef<{ center: any; zoom: number } | null>(null);
+  // 12-20 점검 2: 검색을 누른 순간엔 결과가 아직 없다. 결과가 바뀌어 오면 그때 전체가 들어오게 맞춘다.
+  const pendingFitRef = useRef<{ placesAt: Place[]; until: number } | null>(null);
+  const lastFitAtRef = useRef(0); // 맞추기(애니메이션) 직후 카드 핀 밀기(panBy)가 끼어들면 확대가 끊긴다
   const appliedUrlFocusRef = useRef<string | null>(null);
   // 이미 받아 둔 스크립트(페이지 안 이동)면 처음부터 준비된 것으로 본다.
   const [sdkReady, setSdkReady] = useState(() => typeof window !== "undefined" && Boolean(window.naver?.maps?.jsContentLoaded));
@@ -287,6 +292,8 @@ export default function MapCanvas({
     const listeners = [
       N.Event.addListener(map, "idle", emitViewport),
       N.Event.addListener(map, "dragend", () => {
+        savedViewRef.current = null; // 손으로 옮겼으면 닫을 때 되돌리지 않는다
+        pendingFitRef.current = null; // 검색 결과 맞추기도 그만
         const c = map.getCenter();
         onUserPanRef.current?.({ lat: c.lat(), lng: c.lng() });
       }),
@@ -342,7 +349,7 @@ export default function MapCanvas({
     const proj = map.getProjection();
     const points: { item: Place; x: number; y: number }[] = [];
     for (const place of places) {
-      if (place.placeId === selectedPlaceId) continue; // 고른 핀은 따로 그린다
+      if (place.placeId === selectedPlaceId || place.placeId === previewPlaceId) continue; // 고른 핀·지금 카드 핀은 따로 그린다
       const [lng, lat] = place.coordinates;
       if (!lat || !lng) continue;
       const o = proj.fromCoordToOffset(new N.LatLng(lat, lng));
@@ -399,7 +406,7 @@ export default function MapCanvas({
       N.Event.addListener(m, "click", w.onClick);
       markers.set(key, m);
     }
-  }, [places, selectedPlaceId, viewTick, mapReady, numberOf]);
+  }, [places, selectedPlaceId, previewPlaceId, viewTick, mapReady, numberOf]);
 
   // 프로젝트 게시글 핀: 묶지 않고 항상 따로 얹는다. 누르면 게시글을 새 탭으로 연다.
   useEffect(() => {
@@ -473,11 +480,34 @@ export default function MapCanvas({
       });
       return;
     }
-    if (places.length === 0) return;
-    const first = places[0];
-    map.morph(new N.LatLng(first.coordinates[1], first.coordinates[0]), toZoom(9), anim);
+    pendingFitRef.current = { placesAt: places, until: Date.now() + 10000 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusTrigger]);
+
+  // 검색 결과가 도착하면 결과 전체가 한 화면에 들어오게(예전엔 첫 곳 하나로만 날아가 나머지가 안 보였다).
+  useEffect(() => {
+    const N = window.naver?.maps;
+    const map = mapRef.current;
+    const p = pendingFitRef.current;
+    if (!N || !map || !p) return;
+    if (Date.now() > p.until) return void (pendingFitRef.current = null);
+    if (places === p.placesAt || places.length === 0) return;
+    // 결과가 여러 번에 나눠 도착할 수 있다(자체 DB → 카카오·네이버 합치기). 10초 동안은 올 때마다 다시 맞춘다.
+    p.placesAt = places;
+    const pts = places.filter((x) => x.coordinates[0] && x.coordinates[1]);
+    if (pts.length === 0) return;
+    if (pts.length === 1) {
+      map.morph(new N.LatLng(pts[0].coordinates[1], pts[0].coordinates[0]), toZoom(4), { duration: prefersReducedMotion() ? 0 : 500 });
+      return;
+    }
+    const b = new N.LatLngBounds(new N.LatLng(pts[0].coordinates[1], pts[0].coordinates[0]), new N.LatLng(pts[0].coordinates[1], pts[0].coordinates[0]));
+    for (const x of pts) b.extend(new N.LatLng(x.coordinates[1], x.coordinates[0]));
+    const mapDiv = mapDivRef.current;
+    const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
+    const top = mapDiv && topEl ? Math.max(topEl.getBoundingClientRect().bottom - mapDiv.getBoundingClientRect().top, 0) : 0;
+    lastFitAtRef.current = Date.now();
+    map.fitBounds(b, { top: top + 32, right: 80, bottom: 32, left: 40 });
+  }, [places]);
 
   // 주소 링크(?lat&lng)로 열기: 지도 준비와 좌표가 모두 갖춰지면 한 번만.
   useEffect(() => {
@@ -500,12 +530,16 @@ export default function MapCanvas({
       lastAnimatedSelectionRef.current = null;
       selectedMarkerRef.current?.setMap(null);
       selectedMarkerRef.current = null;
+      const v = savedViewRef.current;
+      savedViewRef.current = null;
+      if (v) map.morph(v.center, v.zoom, { duration: prefersReducedMotion() ? 0 : 400 });
       return;
     }
     const place = places.find((p) => p.placeId === selectedPlaceId);
     if (!place) return; // 아직 자료에 없다 — 다음 places 갱신 때 다시
     // 자료가 새로 와도(뷰포트 재조회) 같은 선택이면 다시 튀지 않는다.
     if (lastAnimatedSelectionRef.current === selectedPlaceId && selectedMarkerRef.current) return;
+    if (!lastAnimatedSelectionRef.current && !savedViewRef.current) savedViewRef.current = { center: map.getCenter(), zoom: map.getZoom() };
     lastAnimatedSelectionRef.current = selectedPlaceId;
 
     selectedMarkerRef.current?.setMap(null);
@@ -574,6 +608,7 @@ export default function MapCanvas({
     const mapDiv = mapDivRef.current;
     const b = map.getBounds();
     if (!previewPan || !mapDiv || !b) return;
+    if (Date.now() - lastFitAtRef.current < 2000) return; // 결과 전체를 막 맞췄다 — 첫 카드 핀도 그 안에 있다
     const mapRect = mapDiv.getBoundingClientRect();
     const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
     const sheetEl = document.querySelector<HTMLElement>("[data-gm-sheet]");

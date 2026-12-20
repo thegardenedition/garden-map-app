@@ -11,12 +11,18 @@ export default function TopBar({
   onSubmit,
   onSuggestOpenChange,
   onOpenList,
+  listOpen = false,
+  clearLabel,
+  onClear,
 }: {
   onSubmit: (overrideTerm?: string) => void;
   // [z-index] 이 드롭다운은 topstack 컨테이너(app/page.tsx) 안에 있어서, 바텀시트보다
   // 위에 그려지려면 그 컨테이너 자체의 z-index를 올려야 한다 — 열림/닫힘을 부모에 알린다.
   onSuggestOpenChange?: (open: boolean) => void;
   onOpenList?: () => void;
+  listOpen?: boolean; // 목록이 펼쳐져 있으면 단추가 「지도」로 바뀐다(돌아갈 길)
+  clearLabel?: string; // 검색·내 주변 중일 때만 — 검색창 안 ✕
+  onClear?: () => void;
 }) {
   const region = useGardenMapStore((s) => s.region);
   const setRegion = useGardenMapStore((s) => s.setRegion);
@@ -57,8 +63,14 @@ export default function TopBar({
           }
         }}
         placeholder="조경, 잔디, 수목원 검색"
-        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[#111111] outline-none placeholder:text-[var(--fg-2)]"
+        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[var(--fg)] outline-none placeholder:text-[var(--fg-2)]"
       />
+      {clearLabel && onClear && (
+        <button onClick={onClear} aria-label={clearLabel} className="flex h-11 flex-shrink-0 items-center gap-1 px-2 text-[13px] text-[var(--fg-2)]">
+          {clearLabel === "내 주변 끄기" ? "내 주변" : null}
+          <span aria-hidden className="text-[16px] leading-none">✕</span>
+        </button>
+      )}
       <select
         value={region}
         onChange={(e) => setRegion(e.target.value as typeof region)}
@@ -77,8 +89,8 @@ export default function TopBar({
           onClick={onOpenList}
           className="flex min-h-[44px] flex-shrink-0 items-center gap-1 px-2 text-[14px] font-semibold text-[var(--fg)]"
         >
-          <InfoIcon name="list" size={16} />
-          목록
+          <InfoIcon name={listOpen ? "pin" : "list"} size={16} />
+          {listOpen ? "지도" : "목록"}
         </button>
       )}
       {suggestOpen && (
