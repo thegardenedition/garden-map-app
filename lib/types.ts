@@ -63,8 +63,12 @@ export interface Place {
   parkFacilities?: string[]; // 보유시설(운동/유희/편익/교양/기타) 중 값이 있는 것만
   institution?: string | null; // 관리기관명
   // [파트너·프로젝트 연동 — 2026-12-20] 셋 다 값이 없으면 일반 업체다. 03-15(파트너 판매 개시) 전엔 값이 오지 않는다.
-  // partner: placeId 키의 별도 등급 테이블에서 온다. "ad"만 광고 표기 대상(유료 게재), "verified"(무료 확인 배지)는 광고가 아니다.
-  partner?: "ad" | "verified";
+  // partner: 유료 등급만. placeId 키의 별도 등급 테이블에서 온다(03-15 판매 개시 전엔 값이 오지 않는다).
+  // "ad"(파트너 AD)·"premium"(프리미엄)은 둘 다 광고 표기 대상이다. 무료 사업자 확인은 여기 넣지 않고 verifiedAt 으로 따로 둔다 — 광고이면서 확인도 받은 업체가 있어서다.
+  partner?: "ad" | "premium";
+  // 무료 「사업자 확인」을 받은 달("YYYY-MM"). 값이 있으면 확인 업체이고, 없으면 아니다 — 달 없는 확인 업체는 만들지 않는다.
+  // 법무 12-20: 설명 끝에 「(확인한 달)」을 보이고, 12개월이 지나면 재확인 전까지 배지를 내린다(isBusinessVerified).
+  verifiedAt?: string;
   // 아카이브 크레딧에 사람이 placeId를 직접 적은 매칭 표에서만 온다. 업체 이름 글자 맞춤으로 채우지 않는다.
   projectCount?: number;
   projectSlugs?: string[];
@@ -78,6 +82,14 @@ const SAME_OPERATOR_PLACE_IDS = new Set(["v2-3668"]);
 export function isSameOperator(p: Pick<Place, "placeId" | "placeName" | "address">): boolean {
   if (SAME_OPERATOR_PLACE_IDS.has(p.placeId)) return true;
   return p.placeName.trim() === "채널그린" && (p.address ?? "").includes("태장로 751");
+}
+
+// [사업자 확인 배지 — 법무 2026-12-20] 값이 "YYYY-MM" 모양이고 확인한 지 12개월이 안 지났을 때만 배지를 보인다. 12개월이 지나면 재확인 전까지 자동으로 내려간다.
+export function isBusinessVerified(p: Pick<Place, "verifiedAt">, now: Date = new Date()): boolean {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(p.verifiedAt ?? "");
+  if (!m) return false;
+  const months = (now.getFullYear() - Number(m[1])) * 12 + (now.getMonth() + 1 - Number(m[2]));
+  return months >= 0 && months < 12;
 }
 
 // 목록과 지도 툴팁이 같은 규칙으로 거리를 쓰도록 여기 둔다. 화면 문구용 상수(GROUP_LABEL 등)가
