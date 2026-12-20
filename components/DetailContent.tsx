@@ -95,6 +95,7 @@ function formatBusinessCategory(raw: string | null | undefined): string | null {
 export default function DetailContent({ place, region }: { place: Place; region: Region }) {
   const [leadModalOpen, setLeadModalOpen] = useState(false);
   const leadFormLive = Date.now() >= LEAD_FORM_LIVE_AT;
+  const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0]; // 카드(PlaceCards)와 같은 규칙
 
   // [예측 프리패칭과 연동] MapCanvas/리스트에서 이미 queryClient.prefetchQuery를 호출해두므로
   // 이 useQuery는 대부분 캐시 히트로 즉시 렌더링된다.
@@ -229,15 +230,31 @@ export default function DetailContent({ place, region }: { place: Place; region:
         </div>
       )}
 
-      <div className="mt-3.5 flex flex-wrap gap-2">
+      {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
+      <div className="mt-3.5 flex gap-1.5">
+        {tel && (
+          <a
+            href={`tel:${tel}`}
+            className="flex h-11 flex-1 items-center justify-center gap-1.5 bg-[var(--color-deep-blue)] text-[14px] font-bold text-white"
+          >
+            <InfoIcon name="phone" size={15} />
+            전화
+          </a>
+        )}
         <a
-          className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] bg-[var(--color-deep-blue)] px-4 py-2.5 text-white"
           href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
           target="_blank"
           rel="noopener noreferrer"
+          className={`flex h-11 flex-1 items-center justify-center gap-1.5 text-[14px] font-bold ${
+            tel ? "border border-[#c5ccc7] text-[#111111]" : "bg-[var(--color-deep-blue)] text-white"
+          }`}
         >
+          <InfoIcon name="pin" size={15} />
           길찾기
         </a>
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-2">
         {(place.homepageDirect || naverHomepage.data) && (
           <a
             className="tp-caption border-[1.5px] border-[var(--color-deep-blue)] px-4 py-2.5 text-[var(--color-deep-blue)]"
