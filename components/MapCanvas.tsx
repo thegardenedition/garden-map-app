@@ -152,7 +152,7 @@ function saveLastView(lat: number, lng: number, z: number) {
 
 const SP_D = 40;
 const SP_S = 30; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
-function sponsorPinHtml(place: Place, full: boolean): string {
+function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
@@ -161,7 +161,7 @@ function sponsorPinHtml(place: Place, full: boolean): string {
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
   // [12-20 「핀 지저분」] 알약 테두리를 걷고 다른 이름표와 같은 12px 글자로 — 광고가 1위 핀보다 세 보이지 않게, 구별은 사진이.
-  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx">${esc(shortName(place.placeName))}</span></div>`;
+  return `<div class="gm-sp" aria-label="${label}">${ph}${named ? `<span class="gm-sp-tx">${esc(shortName(place.placeName))}</span>` : ""}</div>`;
 }
 
 const PIN_HALF = 13;
@@ -475,14 +475,14 @@ export default function MapCanvas({
       .filter((g) => g.members[0].partner === "ad")
       .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
       .forEach((g, rank) => {
-        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(shortName(g.members[0].placeName), 12) + 8, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
+        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + (isDesktopRef.current ? labelWidth(shortName(g.members[0].placeName), 12) + 8 : 0), y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
         const full = !adBoxes.some((b) => overlaps(b, fullBox));
         adFull.set(g, { full, rank });
         adBoxes.push(full ? fullBox : { x0: g.x - SP_S / 2, x1: g.x + SP_S / 2, y0: g.y - SP_S / 2, y1: g.y + SP_S / 2 });
       });
     // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
     const labelSide = new Map<PinGroup<Place>, true | "left">();
-    // [12-20 핀 정리] 휴대폰은 카드가 이름을 맡는다 — 지도 이름표는 PC에서만(고른 핀·광고 핀 이름은 그대로).
+    // [12-20 핀 정리] 휴대폰은 카드가 이름을 맡는다 — 지도 이름표는 PC에서만(휴대폰은 고른 핀만).
     if (tier === "near" && isDesktopRef.current) {
       const taken: { x0: number; x1: number; y0: number; y1: number }[] = singles.map((s) => ({ x0: s.x - 8, x1: s.x + 8, y0: s.y - 8, y1: s.y + 8 }));
       taken.push(...adBoxes); // 광고 핀 자리는 다른 이름표가 피한다
@@ -536,8 +536,9 @@ export default function MapCanvas({
       if (place.partner === "ad") {
         const { full, rank } = adFull.get(g) ?? { full: true, rank: 0 };
         const d = full ? SP_D : SP_S;
-        want.set(`s:${place.placeId}:${full ? 1 : 0}`, {
-          html: sponsorPinHtml(place, full),
+        // [대표 12-20] 휴대폰은 광고 핀도 이름 없이 사진만 — 이름은 카드가 맡는다.
+        want.set(`s:${place.placeId}:${full ? 1 : 0}:${isDesktopRef.current ? 1 : 0}`, {
+          html: sponsorPinHtml(place, full, isDesktopRef.current),
           ax: d / 2,
           ay: d / 2,
           z: 90 - Math.min(rank, 29), // 번호 핀(50~59) 위, 고른 핀(100) 아래, 앞 순번이 위
