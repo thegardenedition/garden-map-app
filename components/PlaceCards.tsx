@@ -55,17 +55,17 @@ export default function PlaceCards({
             )}
             <div className="flex min-w-0 flex-1 flex-col p-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="flex items-center gap-1 text-[11.5px] font-semibold" style={{ color }}>
+                <span className="flex items-center gap-1 text-[12px] font-semibold" style={{ color }}>
                   <CategoryIcon group={place.categoryDepth1} sub={place.categoryDepth2} size={12} color={color} />
                   {subLabel}
-                  <span className="ml-auto font-normal text-[#5b6660]">
+                  <span className="ml-auto font-normal tabular-nums text-[#5b6660]">
                     {i + 1} / {places.length}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-[17px] text-[#111111]" style={{ fontFamily: "'LINE Seed KR', var(--font-sans)", fontWeight: 700 }}>
+                <span className="tp-name mt-0.5 block truncate text-[17px] text-[#111111]">
                   {place.placeName}
                 </span>
-                <span className="block truncate text-[12.5px] text-[#5b6660]">
+                <span className="block truncate text-[13px] text-[#5b6660]">
                   {region}
                   {place.distanceM != null && ` · ${formatDistance(place.distanceM)}`}
                 </span>

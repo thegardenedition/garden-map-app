@@ -63,18 +63,18 @@ export default function PlaceList({
               className="flex flex-col items-start justify-center border-b border-[#eef0ee] px-[18px] text-left transition-colors duration-150 active:bg-[#f4f6f4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                <span className="tp-caption inline-flex items-center gap-1 bg-[rgba(18,53,36,0.08)] px-2 py-0.5 text-[11px] text-[var(--color-deep-blue)]">
+                <span className="tp-caption inline-flex items-center gap-1 bg-[rgba(18,53,36,0.08)] px-2 py-0.5 text-[12px] text-[var(--color-deep-blue)]">
                   {icon}
                   {subLabel?.label ?? ""}
                 </span>
                 {place.distanceM != null && (
-                  <span className="tp-caption bg-[rgba(11,138,90,0.1)] px-2 py-0.5 text-[11px] text-[var(--color-deep-blue)]">
+                  <span className="tp-caption bg-[rgba(11,138,90,0.1)] px-2 py-0.5 text-[12px] text-[var(--color-deep-blue)]">
                     {formatDistance(place.distanceM)}
                   </span>
                 )}
               </div>
-              <div className="tp-body font-extrabold text-[#111111]">{place.placeName}</div>
-              <div className="text-[11.5px] text-[#5b6660]">{place.address}</div>
+              <div className="tp-name text-[15px] text-[#111111]">{place.placeName}</div>
+              <div className="text-[12px] text-[#5b6660]">{place.address}</div>
             </button>
           );
         })}

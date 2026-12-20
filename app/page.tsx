@@ -246,7 +246,7 @@ export default function Page() {
   // [진짜 첫 로딩 vs 갱신 중인지] isLoading은 데이터가 아예 없을 때만 true다(placeholderData
   // 덕분에 재검색·필터 전환 중엔 이미 "이전 결과"가 있어 false) — 목록을 빈 안내문으로
   // 되돌릴지 판단하는 데 쓴다. 아래 isFetchingResults는 갱신 중이면 언제나 true라 "검색
-  // 중..." 문구 전용이다. 이 둘을 하나로 합치면(예전 버전) 재검색 순간 목록이 이전 결과 대신
+  // 중…" 문구 전용이다. 이 둘을 하나로 합치면(예전 버전) 재검색 순간 목록이 이전 결과 대신
   // "검색어를 입력해주세요" 빈 안내문으로 바뀌어 버린다 — placeholderData로 막은 깜빡임이
   // 다른 모습으로 되돌아오는 것이다.
   const isLoading = isNearbyMode
@@ -259,7 +259,7 @@ export default function Page() {
    * 검색·내 주변 쿼리에 placeholderData를 넣은 뒤로 isLoading(=isPending && isFetching)은
    * 첫 조회에서만 true다. 두 번째 검색부터는 상태가 이미 "success"(이전 결과를 placeholder로
    * 보여주는 중)라 isPending이 꺼져 있어, isLoading만 보면 새 결과가 오는 동안에도 "검색
-   * 중..." 표시 없이 이전 건수만 그대로 보여준다. 재검색 버튼을 눌렀는데 아무 반응이 없어
+   * 중…" 표시 없이 이전 건수만 그대로 보여준다. 재검색 버튼을 눌렀는데 아무 반응이 없어
    * 보이면 사용자는 "안 눌렸나?" 하고 다시 누른다. 탐색(지도 팬)은 원래도 이랬고 지도 자체가
    * 움직이니 괜찮지만, 검색·내 주변은 버튼을 누르는 명시적 동작이라 isFetching으로 갱신
    * 중임을 계속 알려준다.
@@ -625,7 +625,7 @@ export default function Page() {
             {!isBrowseMode && (
               <button
                 onClick={exitToBrowse}
-                className="tp-caption pointer-events-auto bg-white px-3 py-2 text-[11px] text-[var(--color-deep-blue)]/80 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+                className="tp-caption pointer-events-auto bg-white px-3 py-2 text-[12px] text-[var(--color-deep-blue)]/80 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
               >
                 지도 탐색으로 ✕
               </button>
@@ -679,13 +679,13 @@ export default function Page() {
         <div className="flex flex-shrink-0 items-center gap-2 px-[18px] pb-1.5">
           <span className="tp-caption min-w-0 truncate text-[var(--color-deep-blue)]">
             {statusLabel}
-            <span className="ml-1.5 text-[11px] font-normal text-[#5b6660]">
-              {isFetchingResults ? "검색 중..." : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
+            <span className="ml-1.5 text-[12px] font-normal tabular-nums text-[#5b6660]">
+              {isFetchingResults ? "검색 중…" : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
             </span>
           </span>
           {/* 지도를 직접 연 사람이 매거진그린으로 돌아갈 길. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
           {mounted && (
-            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[11px] font-semibold text-[#5b6660]">
+            <a href="https://magazinegreen.co.kr" target="_top" className="ml-auto flex-shrink-0 text-[12px] font-semibold text-[#5b6660]">
               매거진그린 ↗
             </a>
           )}

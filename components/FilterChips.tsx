@@ -100,7 +100,7 @@ function SubChip({
       onClick={onClick}
       aria-pressed={active}
       className={[
-        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[11.5px] font-semibold",
+        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[12px] font-semibold",
         active ? "" : "ring-1 ring-inset ring-white/25",
       ].join(" ")}
     >

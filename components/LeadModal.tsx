@@ -354,17 +354,17 @@ export default function LeadModal({ place, onClose }: { place: Place; onClose: (
               <span>[선택] 뉴스레터 「정원에서 보내는 편지」 수신</span>
             </label>
 
-            {errorMsg && <p className="text-[12.5px] text-red-600">{errorMsg}</p>}
+            {errorMsg && <p className="text-[13px] text-red-600">{errorMsg}</p>}
 
             <button
               type="submit"
               disabled={status === "submitting"}
               className="tp-cta mt-1 w-full bg-[var(--color-deep-blue)] py-3.5 text-white disabled:opacity-60"
             >
-              {status === "submitting" ? "접수 중..." : "상담 신청하기"}
+              {status === "submitting" ? "접수 중…" : "상담 신청하기"}
             </button>
             {/* 통신판매중개자 고지 — 정본: 매거진그린/사이트/리드폼-동의문안-2026-09-23.md 5-2절. 글자까지 같아야 한다(mg-biz 폼·푸터와 동일). */}
-            <p className="text-[11px] leading-[1.6] text-[#8f9993]">
+            <p className="text-[12px] leading-[1.6] text-[#8f9993]">
               매거진 그린(채널그린)은 정원·조경 상담 매칭에서 통신판매중개자로서 통신판매의 당사자가 아니며, 상담·견적·계약·시공·대금에 관한 의무와 책임은 이용자와 해당 조경 업체(가든디자이너)에게 있습니다. 파트너 업체의 사업자 정보는{" "}
               <a href={PARTNER_LIST_URL} target="_blank" rel="noopener noreferrer" className="underline">
                 파트너 목록 페이지

@@ -47,7 +47,7 @@ function InfoRow({
   href?: string | null;
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2.5 border-b border-[#f4f6f4] py-[7px] text-[12.5px] last:border-b-0">
+    <div className="flex min-w-0 items-start gap-2.5 border-b border-[#f4f6f4] py-[7px] text-[13px] last:border-b-0">
       <span className="flex w-4 flex-shrink-0 items-center justify-center pt-[1px] text-[#8f9993]">{icon}</span>
       <span className="w-16 flex-shrink-0 font-bold text-[#8f9993]">{label}</span>
       {href ? (
@@ -202,7 +202,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       ) : (
         <div>
           {place.description && (
-            <p className="mb-2 text-[12.5px] leading-relaxed text-[#5b6660]">{place.description}</p>
+            <p className="mb-2 text-pretty text-[13px] leading-relaxed text-[#5b6660]">{place.description}</p>
           )}
           <InfoRow icon={<InfoIcon name="phone" />} label="전화" value={place.contact} muted={!place.contact} />
           <InfoRow
@@ -218,7 +218,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
               place.homepageDirect
                 ? truncateUrl(place.homepageDirect, 30)
                 : naverHomepage.isLoading
-                  ? "확인 중..."
+                  ? "확인 중…"
                   : naverHomepage.data
                     ? truncateUrl(naverHomepage.data, 30)
                     : null
