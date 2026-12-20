@@ -72,18 +72,16 @@ function esc(s: string): string {
 // 나머지는 작은 먹색 점으로 물러난다. 가까이(near)에서는 점 오른쪽에 이름 알약. 고른 곳만 녹슨 붉은색.
 const PIN_CSS = `
 .gm-pn{position:relative;display:grid;place-items:center;cursor:pointer;line-height:0}
-.gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(15,46,32,.32);color:#F7F5F0;font:700 11px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
+.gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(15,46,32,.32);color:#F7F5F0;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
 .gm-dt.gm-no{border-radius:3px}
 .gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:14px;box-shadow:0 3px 6px rgba(15,46,32,.35)}
-.gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:#F7F5F0;border:1px solid ${PIN_INK};border-radius:999px;padding:3px 9px;pointer-events:none}
-.gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px}
-.gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 4px)}
-.gm-sp{position:relative;display:flex;align-items:center;cursor:pointer;filter:drop-shadow(0 3px 6px rgba(15,46,32,.28))}
-.gm-sp-ph{position:relative;z-index:1;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%;border:3px solid #F7F5F0;outline:1.5px solid ${PIN_INK};background:${PIN_INK} center/cover no-repeat;display:grid;place-items:center;color:#F7F5F0;font:700 16px/1 Pretendard,sans-serif}
-.gm-sp-tx{margin-left:-14px;padding:5px 12px 5px 20px;background:#F7F5F0;border:1px solid ${PIN_INK};border-left:none;border-radius:0 999px 999px 0;display:flex;flex-direction:column;white-space:nowrap;line-height:1.25}
-.gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
-.gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
-.gm-sp-c .gm-sp-ph{width:32px;height:32px;border-width:2px;font-size:13px}
+.gm-lb{position:absolute;left:calc(50% + var(--r) + 5px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0;pointer-events:none}
+.gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px;border-radius:999px;text-shadow:none}
+.gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 5px)}
+.gm-sp{position:relative;display:flex;align-items:center;gap:5px;cursor:pointer}
+.gm-sp-ph{position:relative;z-index:1;flex:none;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid #F7F5F0;box-shadow:0 2px 5px rgba(15,46,32,.3);background:${PIN_INK} center/cover no-repeat;display:grid;place-items:center;color:#F7F5F0;font:700 15px/1 Pretendard,sans-serif}
+.gm-sp-tx{white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0}
+.gm-sp-c .gm-sp-ph{width:30px;height:30px;font-size:12px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -146,10 +144,9 @@ function saveLastView(lat: number, lng: number, z: number) {
   }
 }
 
-const SP_D = 44;
-const SP_S = 32; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
+const SP_D = 40;
+const SP_S = 30; // 다른 광고 핀과 겹칠 때 쓰는 작은 사진 원(이름 없이)
 function sponsorPinHtml(place: Place, full: boolean): string {
-  const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
@@ -157,7 +154,8 @@ function sponsorPinHtml(place: Place, full: boolean): string {
   // [대표 12-20 「네이버처럼 최소로」] 지도 핀은 사진 모양으로만 구별, 글자 표시는 목록·상세의 작은 「광고」 상자와 화면 읽기용 이름표에만.
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
-  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx"><b>${esc(place.placeName)}</b>${sub ? `<i>${esc(sub)}</i>` : ""}</span></div>`;
+  // [12-20 「핀 지저분」] 알약 테두리를 걷고 다른 이름표와 같은 12px 글자로 — 광고가 1위 핀보다 세 보이지 않게, 구별은 사진이.
+  return `<div class="gm-sp" aria-label="${label}">${ph}<span class="gm-sp-tx">${esc(place.placeName)}</span></div>`;
 }
 
 const PIN_HALF = 13;
@@ -471,7 +469,7 @@ export default function MapCanvas({
       .filter((g) => g.members[0].partner === "ad")
       .sort((a, b) => (numberOf.get(a.members[0].placeId) ?? 999) - (numberOf.get(b.members[0].placeId) ?? 999) || (a.members[0].placeId < b.members[0].placeId ? -1 : 1))
       .forEach((g, rank) => {
-        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(g.members[0].placeName, 14) + 16, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
+        const fullBox = { x0: g.x - SP_D / 2, x1: g.x + SP_D / 2 + labelWidth(g.members[0].placeName, 12) + 8, y0: g.y - SP_D / 2, y1: g.y + SP_D / 2 };
         const full = !adBoxes.some((b) => overlaps(b, fullBox));
         adFull.set(g, { full, rank });
         adBoxes.push(full ? fullBox : { x0: g.x - SP_S / 2, x1: g.x + SP_S / 2, y0: g.y - SP_S / 2, y1: g.y + SP_S / 2 });
@@ -485,7 +483,7 @@ export default function MapCanvas({
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
       const order = [...singles].filter((s) => s.members[0].partner !== "ad").sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
       for (const s of order) {
-        const w = labelWidth(s.members[0].placeName, 12) + 20;
+        const w = labelWidth(s.members[0].placeName, 12) + 6; // 알약 테두리를 걷어 여백만
         const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
         const left = { x0: s.x - 10 - w, x1: s.x - 10, y0: s.y - 11, y1: s.y + 11 };
         const self = taken.findIndex((t) => t.x0 === s.x - 8 && t.y0 === s.y - 8);
@@ -812,7 +810,7 @@ export default function MapCanvas({
         hidden
         onClick={() => setAdSheet(1)}
         style={{ top: topInset }}
-        className="absolute left-2 z-[5] items-center gap-1 rounded-full bg-white/80 px-2 py-[3px] text-[12px] leading-4 text-[#5b6660] shadow-[0_1px_3px_rgba(0,0,0,0.12)] [&:not([hidden])]:inline-flex"
+        className="absolute left-3 z-[5] items-center gap-1 rounded-full bg-white/80 px-2 py-[3px] text-[12px] leading-4 text-[var(--fg-2)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] [&:not([hidden])]:inline-flex"
       >
         광고 안내 <span aria-hidden>✕</span>
       </button>

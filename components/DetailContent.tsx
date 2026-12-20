@@ -8,6 +8,7 @@ import { SUB_DEFS } from "@/lib/types";
 import { CategoryIcon, InfoIcon, SPONSOR_LABEL, SPONSOR_TAG } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
+import { useProjectPins } from "@/lib/queries";
 import ShareButton from "./ShareButton";
 import LeadModal from "./LeadModal";
 
@@ -114,6 +115,10 @@ export default function DetailContent({ place, region }: { place: Place; region:
   });
 
   const subDef = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2);
+  // [아카이브 연동 12-20] 이 업체가 한 프로젝트 — 짝은 프로젝트 맵 세션의 placeId 표(projectSlugs), 제목·주소는 아카이브 핀 목록에서.
+  const projectPins = useProjectPins();
+  const projectCount = place.projectCount ?? place.projectSlugs?.length ?? 0;
+  const projects = (place.projectSlugs ?? []).flatMap((slug) => projectPins.data?.find((p) => p.slug === slug) ?? []);
 
   return (
     <div>
@@ -130,6 +135,25 @@ export default function DetailContent({ place, region }: { place: Place; region:
         <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
         <span className="min-w-0 flex-1 break-words">{place.address}</span>
       </p>
+      {projectCount > 0 && (
+        <div className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
+          <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">프로젝트</span>
+          <div className="min-w-0 flex-1">
+            <span className="font-semibold">{projectCount}편</span>
+            {projects.length > 0 && (
+              <ul className="mt-1 space-y-1">
+                {projects.map((p) => (
+                  <li key={p.slug}>
+                    <a href={p.url} target="_top" className="underline decoration-[var(--line)] underline-offset-4 hover:decoration-[var(--fg)]">
+                      {p.title} →
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
 
       {place.source === "registry" ? (
         /* [대장 출처] 한국수목원정원관리원이 직접 관리하는 값이라 외부에 다시 물어볼 필요가 없다.

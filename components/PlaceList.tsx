@@ -88,6 +88,7 @@ export default function PlaceList({
                 <span className="tp-meta inline-flex items-center gap-1 text-[var(--fg-2)]">
                   {icon}
                   {subLabel?.label ?? ""}
+                  {(place.projectCount ?? place.projectSlugs?.length ?? 0) > 0 && <span>· 프로젝트 {place.projectCount ?? place.projectSlugs?.length}</span>}
                   {place.partner === "ad" && <span className={`ml-1 ${SPONSOR_TAG}`}>{SPONSOR_LABEL}</span>}
                 </span>
                 {place.distanceM != null && (

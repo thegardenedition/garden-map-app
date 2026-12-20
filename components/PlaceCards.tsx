@@ -57,6 +57,7 @@ export default function PlaceCards({
                 <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
                   <span className="tp-num text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
                   {subLabel}
+                  {(place.projectCount ?? place.projectSlugs?.length ?? 0) > 0 && <span>프로젝트 {place.projectCount ?? place.projectSlugs?.length}</span>}
                   {place.partner === "ad" && <span className={SPONSOR_TAG}>{SPONSOR_LABEL}</span>}
                 </span>
                 <span className="tp-name mt-2 block truncate text-[22px] tracking-[-0.02em] text-[var(--fg)]">
