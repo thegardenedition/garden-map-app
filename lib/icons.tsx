@@ -295,9 +295,6 @@ export function VerifiedTag({ className = "" }: { className?: string }) {
 }
 export const verifiedNote = (verifiedAt?: string) =>
   `사업자등록과 연락처가 맞는지 업체에 직접 확인했어요. 시공 품질이나 실력을 보증하거나 추천하는 표시는 아니에요. 광고비를 받지 않아요. (${(verifiedAt ?? "").replace(/^(\d{4})-0?(\d{1,2})$/, "$1년 $2월")} 확인)`;
-// [총괄 규칙집 3절 12-20] 채널그린은 매거진그린과 같은 사업자 — 링크·카드 옆 짧은 판, 상세엔 긴 판. 정렬 우대 없음.
-export const SAME_OPERATOR_SHORT = "같은 운영사 서비스";
-export const SAME_OPERATOR_LONG = "채널그린은 매거진그린 운영사가 직접 하는 정원 상담·시공 서비스입니다.";
 
 export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
   // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.

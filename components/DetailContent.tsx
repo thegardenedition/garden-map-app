@@ -4,8 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
-import { SUB_DEFS, isBusinessVerified, isSameOperator } from "@/lib/types";
-import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SAME_OPERATOR_LONG, SponsorTag, VerifiedTag, projectLimit, verifiedNote, visibleProjectCount } from "@/lib/icons";
+import { SUB_DEFS, isBusinessVerified } from "@/lib/types";
+import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag, VerifiedTag, projectLimit, verifiedNote, visibleProjectCount } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import { useProjectPins } from "@/lib/queries";
@@ -139,7 +139,6 @@ export default function DetailContent({ place, region }: { place: Place; region:
           <p className="mt-1 max-w-[34em] leading-[1.6]">{verifiedNote(place.verifiedAt)}</p>
         </details>
       )}
-      {isSameOperator(place) && <p className="mt-2 text-[13px] leading-[1.6] text-[var(--fg-2)]">{SAME_OPERATOR_LONG}</p>}
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
       <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
         <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
