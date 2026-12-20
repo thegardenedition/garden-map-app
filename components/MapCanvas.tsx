@@ -47,6 +47,7 @@ const TIER_NEAR_ZOOM = 15;
 // 이 픽셀 안에 들어온 핀은 한 묶음이 된다. 가까울수록 좁게 — 가까이에서는 핀이 다 보여야 한다.
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
+const PINNED_NUMBERS = 10;
 const EMPTY_IDS: string[] = [];
 const BRAND = "#0F2E20"; // [12-20] 아주 짙은 초록(대표 지시, 먹색 대체)
 
@@ -395,9 +396,13 @@ export default function MapCanvas({
       const o = toW(sp.coordinates[1], sp.coordinates[0]);
       covers.push({ x0: o.x - 30, x1: o.x + 30 + labelWidth(sp.placeName, 14) + 24, y0: o.y - 26, y1: o.y + 26 });
     }
-    const groups = groupPins(points, GROUP_RADIUS_PX[tier]).filter(
-      (g) => !covers.some((c) => g.x > c.x0 && g.x < c.x1 && g.y > c.y0 && g.y < c.y1),
-    );
+    // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
+    // 40개를 다 빼면 한 동네에 번호 핀이 겹겹이 쌓여, 목록 첫 화면에 보이는 만큼만 뺀다.
+    const pinned = (p: { item: Place }) => (numberOf.get(p.item.placeId) ?? 99) <= PINNED_NUMBERS;
+    const groups = [
+      ...groupPins(points.filter((p) => !pinned(p)), GROUP_RADIUS_PX[tier]),
+      ...points.filter(pinned).map((p) => ({ x: p.x, y: p.y, members: [p.item] })),
+    ].filter((g) => !covers.some((c) => g.x > c.x0 && g.x < c.x1 && g.y > c.y0 && g.y < c.y1));
     const singles = groups.filter((g) => g.members.length === 1);
     // 이름표 자리: 실제 글자 폭을 재서 오른쪽 → 막히면 왼쪽 → 그래도 막히면 없음. 번호 붙은 곳부터 자리를 잡는다.
     const labelSide = new Map<PinGroup<Place>, true | "left">();
@@ -456,7 +461,7 @@ export default function MapCanvas({
         html: pin.html,
         ax: pin.hit / 2,
         ay: pin.hit / 2,
-        z: 3,
+        z: n ? 60 - n : 3, // 겹치면 앞 번호가 위
         pos: new N.LatLng(place.coordinates[1], place.coordinates[0]),
         onClick: () => {
           onSelectPlaceRef.current(place.placeId);
