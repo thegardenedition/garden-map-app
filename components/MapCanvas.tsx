@@ -83,7 +83,7 @@ const PIN_CSS = `
 .gm-sp-tx b{font:700 14px/1.25 Pretendard,sans-serif;color:${PIN_INK}}
 .gm-sp-tx i{font:400 12px/1.25 Pretendard,sans-serif;font-style:normal;color:#56625A}
 .gm-sp-c .gm-sp-ph{width:32px;height:32px;border-width:2px;font-size:13px}
-.gm-sp-ad{position:absolute;right:-6px;top:-6px;z-index:2;background:${PIN_INK};color:#F7F5F0;font:700 9px/1 Pretendard,sans-serif;padding:2px 3px;letter-spacing:.02em}
+.gm-sp-ad{position:absolute;right:-6px;top:-6px;z-index:2;background:${PIN_INK};color:#F7F5F0;font:700 10px/1 Pretendard,sans-serif;padding:2px 3px;letter-spacing:.02em}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
