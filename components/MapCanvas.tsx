@@ -66,15 +66,19 @@ function esc(s: string): string {
 
 const PIN_CSS = `
 .gm-pn{position:relative;cursor:pointer;line-height:0}
-.gm-pn svg{display:block;transition:transform 120ms ease-out;transform-origin:50% 93%}
-.gm-lb{position:absolute;left:calc(100% + 2px);top:5px;white-space:nowrap;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:-.01em;color:${BRAND};text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
-.gm-on .gm-lb{top:2px;left:calc(100% + 4px);font:600 15px/1.3 var(--font-serif),serif;letter-spacing:-.02em;background:#F7F5F0;color:${PIN_INK};border:1px solid ${PIN_INK};padding:4px 9px;text-shadow:none}
+.gm-pn svg{display:block;transition:transform 120ms ease-out;transform-origin:50% 93%;filter:drop-shadow(0 1px 1.5px rgba(26,26,24,.28))}
+.gm-on svg{filter:drop-shadow(0 3px 4px rgba(26,26,24,.35))}
+.gm-lb{position:absolute;left:calc(100% + 2px);top:5px;white-space:nowrap;font:600 13px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${BRAND};text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.gm-on .gm-lb{top:2px;left:calc(100% + 4px);font:700 15px/1.3 Pretendard,sans-serif;letter-spacing:0;background:#F7F5F0;color:${PIN_INK};border:1px solid ${PIN_INK};padding:4px 9px;text-shadow:none}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);max-width:260px;background:#fff;color:#111;padding:9px 12px;font:12.5px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#5b6660;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
 @media (hover:hover) and (pointer:fine){.gm-pn:hover svg{transform:scale(1.15)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
 .gm-cl-hit{display:grid;place-items:center;cursor:pointer}
-.gm-cl{display:grid;place-items:center;border-radius:50%;background:${BRAND};color:#F7F5F0;font:600 12px var(--font-serif),serif;font-variant-numeric:lining-nums;box-shadow:0 0 0 2px #F7F5F0}
+/* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
+   테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상 한 단계만 먹색으로 채워 「여기 많다」를 말한다. */
+.gm-cl{display:grid;place-items:center;border-radius:50%;background:#F7F5F0;color:${BRAND};border:1.5px solid ${BRAND};box-sizing:border-box;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(26,26,24,.22)}
+.gm-cl.gm-cl-l{background:${BRAND};color:#F7F5F0;border-color:#F7F5F0;border-width:2px;font-size:13px}
 .gm-on{animation:gmPinDrop .48s cubic-bezier(.34,1.56,.64,1) both;transform-origin:50% 100%}
 @keyframes gmPinDrop{0%{transform:translateY(-26px) scale(.4);opacity:0}55%{transform:translateY(0) scale(1.14);opacity:1}75%{transform:scale(.94)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-pn svg{transition:none}}
@@ -95,13 +99,14 @@ function pinHtml(place: Place, width: number, opts: { label: boolean; selected: 
 
 const PIN_HALF = 13;
 // 개수가 많아도 56px 에서 멈춘다 — 휴대폰에서 원 하나가 화면을 덮지 않게.
-const clusterSize = (count: number) => Math.min(40, 26 + Math.round(3 * Math.sqrt(count))); // 12-20: 지도를 덮지 않게 26~40px
+// 12-20: 크기는 세 단계만(10 미만·100 미만·그 이상) — 매끈한 비례보다 한눈에 구별된다.
+const clusterSize = (count: number) => (count < 10 ? 28 : count < 100 ? 34 : 42);
 
 function clusterHtml(count: number): { html: string; hit: number } {
   const size = clusterSize(count);
   const hit = Math.max(44, size); // 보이는 원보다 누르는 영역을 넉넉히(44px 이상)
   return {
-    html: `<div class="gm-cl-hit" style="width:${hit}px;height:${hit}px"><div class="gm-cl" style="width:${size}px;height:${size}px">${count}</div></div>`,
+    html: `<div class="gm-cl-hit" style="width:${hit}px;height:${hit}px"><div class="gm-cl${count >= 100 ? " gm-cl-l" : ""}" style="width:${size}px;height:${size}px">${count}</div></div>`,
     hit,
   };
 }

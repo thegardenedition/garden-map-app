@@ -678,7 +678,7 @@ export default function Page() {
             싶을 때 시트를 열어보지 않아도 바로 눈에 들어오는 자리가 낫다고 판단했다. */}
         <div className="flex flex-shrink-0 items-baseline gap-2 px-6 pb-3">
           {/* [D안 12-20] 건수를 크게 — 지금 몇 곳이 보이는지가 이 시트의 첫 정보다. */}
-          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[30px] leading-none tracking-[-0.03em] text-[var(--fg)]">{places.length}</span>}
+          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[30px] leading-none tracking-[-0.025em] text-[var(--fg)]">{places.length}</span>}
           <span className="tp-meta min-w-0 truncate text-[var(--fg-2)]">
             {isFetchingResults ? "검색 중…" : hasSearched ? `곳 · ${statusLabel}${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : statusLabel}
           </span>

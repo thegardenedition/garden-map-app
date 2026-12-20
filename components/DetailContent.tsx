@@ -118,7 +118,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
     <div>
       {/* [C안 가이드북 12-20] 머리말 한 줄(분야 — 구) → 명조 이름 → 짧은 먹줄 → 정보. 상자·알약 없이 글자와 여백으로만. */}
       <p className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
-        <span className="tp-num text-[13px] tracking-[0.01em] text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
+        <span className="text-[13px] font-semibold text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
         <span aria-hidden="true">—</span>
         <span>{place.address.split(" ")[1] ?? ""}</span>
       </p>
