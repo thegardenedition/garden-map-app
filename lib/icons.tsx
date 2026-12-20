@@ -280,7 +280,15 @@ export const SPONSOR_TAG = "inline-flex shrink-0 items-center gap-[2px] self-cen
  */
 export const PARTNER_GUIDE_URL = process.env.NEXT_PUBLIC_PARTNER_GUIDE_URL ?? ""; // 비어 있으면 「우리 업체도 알리고 싶다면」 숨김
 export const OWNER_EDIT_OPEN = process.env.NEXT_PUBLIC_OWNER_EDIT_OPEN === "1"; // 「이 업체 대표님이세요? 정보 수정」(메일 안내) — 법무 확인 뒤
-export const AD_INFO_EVENT = "gm-ad-info"; // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
+export const AD_INFO_EVENT = "gm-ad-info";
+// [대표 12-20 연동 계획 ①] 보이는 프로젝트 편수: 파트너(광고)는 전체, 그 밖은 1편. 목록·카드·상세가 같은 숫자를 쓴다.
+// shortcut: partner 값이 "ad" 하나뿐 — 프리미엄 값이 types 에 생기면 여기에 더한다.
+export function projectLimit(p: { partner?: string }): number {
+  return p.partner === "ad" ? Infinity : 1;
+}
+export function visibleProjectCount(p: { partner?: string; projectCount?: number; projectSlugs?: string[] }): number {
+  return Math.min(p.projectCount ?? p.projectSlugs?.length ?? 0, projectLimit(p));
+} // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
 export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
   // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.
   if (info)

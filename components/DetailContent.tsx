@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag } from "@/lib/icons";
+import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag, projectLimit, visibleProjectCount } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import { useProjectPins } from "@/lib/queries";
@@ -119,8 +119,8 @@ export default function DetailContent({ place, region }: { place: Place; region:
   const subDef = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2);
   // [아카이브 연동 12-20] 이 업체가 한 프로젝트 — 짝은 프로젝트 맵 세션의 placeId 표(projectSlugs), 제목·주소는 아카이브 핀 목록에서.
   const projectPins = useProjectPins();
-  const projectCount = place.projectCount ?? place.projectSlugs?.length ?? 0;
-  const projects = (place.projectSlugs ?? []).flatMap((slug) => projectPins.data?.find((p) => p.slug === slug) ?? []);
+  const projectCount = visibleProjectCount(place);
+  const projects = (place.projectSlugs ?? []).slice(0, projectLimit(place)).flatMap((slug) => projectPins.data?.find((p) => p.slug === slug) ?? []);
 
   return (
     <div>
