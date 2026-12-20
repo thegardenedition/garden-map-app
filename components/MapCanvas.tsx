@@ -82,6 +82,7 @@ const PIN_CSS = `
 .gm-sp-ph{position:relative;z-index:1;flex:none;width:40px;height:40px;box-sizing:border-box;border-radius:50%;border:2px solid #F7F5F0;box-shadow:0 2px 5px rgba(15,46,32,.3);background:${PIN_INK} center/cover no-repeat;display:grid;place-items:center;color:#F7F5F0;font:700 15px/1 Pretendard,sans-serif}
 .gm-sp-tx{white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0}
 .gm-sp-c .gm-sp-ph{width:30px;height:30px;font-size:12px}
+.gm-sp .gm-sp-none{width:22px;height:22px;margin:9px}
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -156,7 +157,7 @@ function sponsorPinHtml(place: Place, full: boolean, named: boolean): string {
   const photo = place.photoUrl && /^https:\/\//.test(place.photoUrl) ? place.photoUrl : null; // 바깥 주소는 https 만
   const ph = photo
     ? `<span class="gm-sp-ph" style="background-image:url('${esc(photo).replace(/[()]/g, encodeURIComponent)}')"></span>`
-    : `<span class="gm-sp-ph">${esc([...place.placeName.replace(/^\(주\)|^주식회사\s*/, "")][0] ?? "")}</span>`;
+    : `<span class="gm-sp-ph gm-sp-none"></span>`; // [대표 12-20 「그가 거슬려」] 사진이 없으면 글자 없이 작은 먹색 원 — 광고 계약 때 사진을 받는다
   // [대표 12-20 「네이버처럼 최소로」] 지도 핀은 사진 모양으로만 구별, 글자 표시는 목록·상세의 작은 「광고」 상자와 화면 읽기용 이름표에만.
   const label = `${SPONSOR_LABEL} ${esc(place.placeName)}`;
   if (!full) return `<div class="gm-sp gm-sp-c" title="${label}" aria-label="${label}">${ph}</div>`;
