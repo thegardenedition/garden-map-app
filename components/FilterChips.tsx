@@ -45,8 +45,8 @@ function GroupChip({
       <button
         onClick={onClick}
         aria-pressed={active}
-        className={`relative flex h-11 flex-shrink-0 items-center whitespace-nowrap px-3 text-[14px] font-medium transition-colors duration-200 ${
-          active ? "text-[var(--fg)]" : "text-[var(--fg-2)]"
+        className={`relative flex h-11 flex-shrink-0 items-center whitespace-nowrap px-3 text-[14px] transition-colors duration-200 ${
+          active ? "font-semibold text-[var(--fg)]" : "text-[var(--fg-2)]"
         }`}
       >
         {/* [C안 12-20] 가이드북 목차처럼 글자 탭. 고른 탭만 짙게 + 가는 먹줄. 분류 색 아이콘은 뺐다(장식). */}
@@ -80,7 +80,7 @@ function SubChip({
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`relative flex h-10 flex-shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors duration-200 ${
+      className={`relative flex h-10 flex-shrink-0 items-center whitespace-nowrap px-2.5 text-[14px] transition-colors duration-200 ${
         active ? "font-semibold text-[var(--fg)]" : "text-[var(--fg-2)]"
       }`}
     >

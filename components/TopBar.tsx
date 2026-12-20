@@ -43,7 +43,7 @@ export default function TopBar({
   }
 
   return (
-    <div className="relative flex h-14 items-center gap-0.5 border-b border-[var(--line)] bg-[var(--color-paper)] pl-2 pr-2">
+    <div className="relative flex h-14 items-center gap-0.5 border-b border-[var(--line)] bg-[var(--color-paper)] pl-3 pr-4">
       <button
         onClick={() => onSubmit()}
         aria-label="검색"
@@ -66,7 +66,7 @@ export default function TopBar({
         className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[var(--fg)] outline-none placeholder:text-[var(--fg-2)]"
       />
       {clearLabel && onClear && (
-        <button onClick={onClear} aria-label={clearLabel} className="flex h-11 flex-shrink-0 items-center gap-1 px-2 text-[13px] text-[var(--fg-2)]">
+        <button onClick={onClear} aria-label={clearLabel} className="flex h-11 flex-shrink-0 items-center gap-1 px-2 text-[12px] text-[var(--fg-2)]">
           {clearLabel === "내 주변 끄기" ? "내 주변" : null}
           <span aria-hidden className="text-[16px] leading-none">✕</span>
         </button>
@@ -75,7 +75,7 @@ export default function TopBar({
         value={region}
         onChange={(e) => setRegion(e.target.value as typeof region)}
         aria-label="지역"
-        className="min-h-[44px] flex-shrink-0 bg-transparent px-1 text-[13px] text-[var(--fg)] outline-none"
+        className="min-h-[44px] flex-shrink-0 bg-transparent px-1 text-[14px] text-[var(--fg)] outline-none"
         style={{ maxWidth: 72 }}
       >
         {REGION_LIST.map((r) => (

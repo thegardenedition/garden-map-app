@@ -522,7 +522,7 @@ export default function Page() {
               >
                 <button
                   onClick={handleResearchHere}
-                  className="bg-[var(--fg)] px-4 py-2.5 text-[13px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
+                  className="bg-[var(--fg)] px-4 py-2.5 text-[14px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
                 >
                   ⟳ 이 근처에서 찾기
                 </button>
@@ -629,7 +629,7 @@ export default function Page() {
             {showResearchHere && (
               <button
                 onClick={handleResearchHere}
-                className="pointer-events-auto bg-[var(--fg)] px-4 py-2.5 text-[13px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
+                className="pointer-events-auto bg-[var(--fg)] px-4 py-2.5 text-[14px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
               >
                 ⟳ 이 근처에서 찾기
               </button>
@@ -649,14 +649,14 @@ export default function Page() {
           // [두 버튼을 한 덩어리로] 예전엔 원형 버튼 두 개가 각자 그림자를 지고 따로 떠 있어
           // 지도 위에 얹힌 장치가 하나 더 있는 것처럼 보였다. 기능은 그대로 두고(따로따로
           // 누른다) 테두리 하나 안에 묶어 그림자 하나·경계 하나로 줄인다.
-          <div className="pointer-events-auto flex flex-col divide-y divide-[var(--line)] border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]">
+          <div className="pointer-events-auto flex flex-col border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]">
             <button
               onClick={() => setMapUiHidden((v) => !v)}
               aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
               className="flex h-14 w-14 flex-col items-center justify-center gap-0.5"
             >
               <span className="text-[16px] leading-none">{mapUiHidden ? "⌄" : "⌃"}</span>
-              <span className="text-[11px] leading-none">{mapUiHidden ? "펼치기" : "지도만"}</span>
+              <span className="text-[12px] leading-tight">{mapUiHidden ? "펼치기" : "지도만"}</span>
             </button>
             <button
               onClick={handleNearby}
@@ -665,7 +665,7 @@ export default function Page() {
               className="flex h-14 w-14 flex-col items-center justify-center gap-0.5 disabled:opacity-50"
             >
               <InfoIcon name="pin" size={18} />
-              <span className="text-[11px] leading-none">내 주변</span>
+              <span className="text-[12px] leading-tight">내 주변</span>
             </button>
             <button
               onClick={handleLocateOnly}
@@ -675,7 +675,7 @@ export default function Page() {
               className="flex h-14 w-14 flex-col items-center justify-center gap-0.5"
             >
               {locating ? <LocatingSpinner /> : <InfoIcon name="locate" size={20} />}
-              <span className="text-[11px] leading-none">내 위치</span>
+              <span className="text-[12px] leading-tight">내 위치</span>
             </button>
           </div>
         }
