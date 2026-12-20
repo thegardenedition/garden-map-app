@@ -35,7 +35,9 @@ const toLevel = (zoom: number) => 20 - zoom;
 const toZoom = (level: number) => 20 - level;
 
 // 첫 화면: 서울 남부~경기 북부(데이터가 가장 촘촘한 구간).
-const SEOUL_METRO = { lat: 37.49, lng: 127.02, level: 9 };
+// [12-20 첫 화면 배율] 네이버 지도처럼 동네 배율로 연다 — 예전 level 9(휴대폰은 10)는 숫자 원만 가득했다.
+// 휴대폰·PC 모두 줌 14(이름까지 보임). 위치는 내 위치가 아니라 업체가 가장 촘촘한 서초 — 위치를 서버에 보내지 않는다.
+const SEOUL_METRO = { lat: 37.49, lng: 127.02, level: 6 };
 const KOREA_SW = { lat: 33.05, lng: 125.05 };
 const KOREA_NE = { lat: 38.62, lng: 129.62 };
 
@@ -43,7 +45,7 @@ const KOREA_NE = { lat: 38.62, lng: 129.62 };
 const SELECTED_PIN_SHEET_VH = 0.3;
 
 const TIER_MID_ZOOM = 13;
-const TIER_NEAR_ZOOM = 15;
+const TIER_NEAR_ZOOM = 14; // 12-20: 15→14 — 첫 화면(줌 14)부터 이름이 보이게. 겹치는 이름은 이름표 자리 계산이 숨긴다
 // 이 픽셀 안에 들어온 핀은 한 묶음이 된다. 가까울수록 좁게 — 가까이에서는 핀이 다 보여야 한다.
 const GROUP_RADIUS_PX = { far: 64, mid: 40, near: 40 } as const; // 닿는 원은 groupPins 가 한 번 더 합친다
 const PIN_W = 26;
@@ -301,7 +303,7 @@ export default function MapCanvas({
       gl: true,
       ...(STYLE_ID ? { customStyleId: STYLE_ID } : {}),
       center: new N.LatLng(SEOUL_METRO.lat, SEOUL_METRO.lng),
-      zoom: toZoom(onDesktop ? SEOUL_METRO.level : SEOUL_METRO.level + 1),
+      zoom: toZoom(SEOUL_METRO.level),
       // 국토 밖(북한·중국·일본)이 화면을 채우지 않게: 가장 넓게 봐도 대한민국까지만.
       maxBounds: new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng)),
       minZoom: 7,
