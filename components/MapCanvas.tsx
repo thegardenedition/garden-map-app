@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import Script from "next/script";
 import type { Place, ProjectPin } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
-import { PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, SPONSOR_LABEL, rhythmProjectPinSvg } from "@/lib/icons";
+import { AD_INFO_EVENT, PIN_INK, PIN_PICKED, RHYTHM_TIP_RATIO, SPONSOR_LABEL, rhythmProjectPinSvg } from "@/lib/icons";
 
 /*
  * [네이버 지도로 전환 — 대표 12-18 「네이버로 정하고 진행해」]
@@ -292,6 +292,12 @@ export default function MapCanvas({
   const hintRef = useRef<HTMLDivElement | null>(null);
   const adBtnRef = useRef<HTMLButtonElement | null>(null); // 「광고 안내 ✕」
   const [adSheet, setAdSheet] = useState<0 | 1 | 2>(0); // 0 닫힘 · 1 안내창 · 2 「광고 알아보기」 펼침
+  // 상세의 「광고ⓘ」를 누르면 같은 안내창을 설명 펼친 채로 연다(네이버와 같은 동작).
+  useEffect(() => {
+    const open = () => setAdSheet(2);
+    window.addEventListener(AD_INFO_EVENT, open);
+    return () => window.removeEventListener(AD_INFO_EVENT, open);
+  }, []);
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isDesktopRef = useRef(isDesktop);
   const onUserPanRef = useRef(onUserPan);
@@ -826,9 +832,11 @@ export default function MapCanvas({
         hidden
         onClick={() => setAdSheet(1)}
         style={{ top: topInset }}
-        className="absolute left-3 z-[5] items-center gap-1 rounded-full bg-white/80 px-2 py-[3px] text-[12px] leading-4 text-[var(--fg-2)] shadow-[0_1px_3px_rgba(0,0,0,0.12)] [&:not([hidden])]:inline-flex"
+        // [12-20 다듬기] 오른쪽 지도 단추들과 같은 재질(종이색·가는 테·모서리 0) — 지도 글자 위에서도 읽히게 반투명을 걷음. 보이는 크기는 작게, 누르는 영역은 위아래 8px 더.
+        className="absolute left-3 z-[5] h-7 items-center gap-1.5 border border-[var(--line)] bg-[var(--color-paper)] px-2.5 text-[12px] text-[var(--fg-2)] shadow-[0_1px_2px_rgba(15,46,32,0.10)] before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] [&:not([hidden])]:inline-flex"
       >
-        광고 안내 <span aria-hidden>✕</span>
+        광고 안내
+        <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" /></svg>
       </button>
       {adSheet > 0 && createPortal(
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/30" onClick={() => setAdSheet(0)}>
@@ -842,7 +850,7 @@ export default function MapCanvas({
               {adSheet === 2 && (
                 // 법무 세션 권고 문안(12-20)
                 <p className="px-3 py-3 text-[12px] leading-[1.5] text-[var(--fg-2)]">
-                  사진 핀은 매거진그린에 광고비를 내고 실린 업체예요. 그래서 묶음 원에 들어가지 않고 늘 보여요. ✓ 표시는 사업자 정보를 확인한 업체로, 광고비를 받지 않았어요.
+                  연두색 테두리 핀은 매거진그린에 광고비를 내고 실린 업체예요. 그래서 묶음 원에 들어가지 않고 늘 보여요. ✓ 표시는 사업자 정보를 확인한 업체로, 광고비를 받지 않았어요.
                 </p>
               )}
               <button

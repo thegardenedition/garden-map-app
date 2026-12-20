@@ -273,7 +273,16 @@ export const SPONSOR_LABEL = "광고";
 // 네이버 플레이스처럼 이름 옆 작은 테두리 상자(목록·카드·상세 공용)
 export const SPONSOR_TAG = "inline-flex shrink-0 items-center gap-[2px] self-center rounded-full border border-[var(--line)] pl-1.5 pr-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]";
 // [대표 12-20 「네이버와 동일한 양식」] 네이버 목록의 「광고ⓘ」처럼 — 둥근 테두리 안 회색 글자 + ⓘ, 정보 줄 끝에 붙인다.
-export function SponsorTag({ className = "" }: { className?: string }) {
+export const AD_INFO_EVENT = "gm-ad-info"; // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
+export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
+  // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.
+  if (info)
+    return (
+      <button type="button" onClick={() => window.dispatchEvent(new Event(AD_INFO_EVENT))} aria-label="광고 정보 안내 보기" className={`${SPONSOR_TAG} ${className} relative before:absolute before:-inset-2 before:content-['']`}>
+        {SPONSOR_LABEL}
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1" /><path d="M6 5.2v3.3M6 3.4v.1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>
+      </button>
+    );
   return (
     <span className={`${SPONSOR_TAG} ${className}`}>
       {SPONSOR_LABEL}

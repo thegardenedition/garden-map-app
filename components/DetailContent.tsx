@@ -130,7 +130,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       </p>
       <h3 className="tp-title mt-2 break-words text-[var(--fg)]">{place.placeName}</h3>
       {/* [대표 12-20] 네이버 상세처럼 이름 바로 아래 한 줄 */}
-      {place.partner === "ad" && <SponsorTag className="mt-2" />}
+      {place.partner === "ad" && <SponsorTag className="mt-2" info />}
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
       <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
         <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
