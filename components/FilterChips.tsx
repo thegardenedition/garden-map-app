@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GROUP_LABEL, SUB_DEFS, type GroupId } from "@/lib/types";
-import { CategoryIcon, naturalPinColor } from "@/lib/icons";
 import { useGardenMapStore } from "@/lib/store";
 
 const GROUP_ORDER: GroupId[] = ["company", "material", "park"];
@@ -41,8 +40,8 @@ function GroupChip({
   onClick: () => void;
   children: React.ReactNode;
 }) {
-  if (tab)
-    return (
+  void tab; void group; // 휴대폰·PC 모두 글자 탭 하나로 통일(12-20) — 예전 흰 칩 모양은 걷어냄
+  return (
       <button
         onClick={onClick}
         aria-pressed={active}
@@ -61,25 +60,6 @@ function GroupChip({
         )}
       </button>
     );
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className="tp-caption relative flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
-    >
-      {active && (
-        <motion.div
-          layoutId="groupChipHighlight"
-          className="absolute inset-0 bg-[var(--color-deep-blue)]"
-          transition={CHIP_HIGHLIGHT_TRANSITION}
-        />
-      )}
-      <span className={`relative z-10 flex items-center gap-1.5 transition-colors duration-200 ${active ? "text-white" : ""}`}>
-        {group && <CategoryIcon group={group} size={14} color={active ? "#fff" : naturalPinColor(group)} />}
-        {children}
-      </span>
-    </button>
-  );
 }
 
 function SubChip({
@@ -206,18 +186,18 @@ export default function FilterChips({
 
   return (
     <div ref={rootRef} className={isPopover ? "relative flex flex-col gap-2" : "flex flex-col gap-2"}>
-      <div className={isPopover ? "flex items-center border-b border-[var(--line)] bg-[var(--color-paper)] pl-3 pr-2" : "flex items-center gap-2"}>
+      <div className={isPopover ? "flex items-center border-b border-[var(--line)] bg-[var(--color-paper)] pl-3 pr-2" : "-mx-3 flex items-center"}>
         {/* 칩이 화면보다 넓어 잘릴 때, 잘린 자리가 고장난 것처럼 보이지 않도록 오른쪽 끝을
             흐리게 지운다 — 더 있으니 밀어보라는 신호. */}
         <div
           className={`no-scrollbar flex min-w-0 flex-1 overflow-x-auto ${isPopover ? "" : "gap-2"}`}
           style={{ maskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)", WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)" }}
         >
-          <GroupChip tab={isPopover} active={!activeGroup} onClick={() => setActiveGroup(null)}>
+          <GroupChip tab active={!activeGroup} onClick={() => setActiveGroup(null)}>
             전체
           </GroupChip>
           {GROUP_ORDER.map((g) => (
-            <GroupChip key={g} tab={isPopover} group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
+            <GroupChip key={g} tab group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
               {GROUP_LABEL[g]}
             </GroupChip>
           ))}
@@ -232,7 +212,7 @@ export default function FilterChips({
             className={
               isPopover
                 ? "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
-                : "flex h-9 w-9 flex-shrink-0 items-center justify-center border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
+                : "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
             }
           >
             ↺
@@ -257,7 +237,7 @@ export default function FilterChips({
         </AnimatePresence>
       ) : (
         activeGroup && (
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto bg-[var(--color-secondary-blur)] p-1.5">
+          <div className="no-scrollbar flex gap-1 overflow-x-auto border border-[var(--fg)] p-1">
             {subChips}
           </div>
         )

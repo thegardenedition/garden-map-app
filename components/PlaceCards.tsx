@@ -45,7 +45,7 @@ export default function PlaceCards({
         return (
           <article
             key={place.placeId}
-            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start border-t border-[var(--fg)] bg-[var(--color-paper)]"
+            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start md:w-[calc(50%-36px)] border-t border-[var(--fg)] bg-[var(--color-paper)]"
           >
             {place.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element

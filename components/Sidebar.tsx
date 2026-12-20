@@ -30,6 +30,9 @@ export default function Sidebar({
   onExitMode,
   onReset,
   canReset,
+  onClearGroup,
+  exitLabel = "검색 지우기 ✕",
+  emptyTerm,
 }: {
   onSubmit: (overrideTerm?: string) => void;
   onNearby: () => void;
@@ -52,6 +55,9 @@ export default function Sidebar({
   onExitMode?: () => void;
   onReset?: () => void;
   canReset?: boolean;
+  onClearGroup?: () => void; // 분류 필터만 끈다(검색어·지역은 그대로)
+  exitLabel?: string;
+  emptyTerm?: string; // 결과 0건일 때 안내에 쓰는 검색어
 }) {
   const storeRegion = useGardenMapStore((s) => s.region);
   const setRegion = useGardenMapStore((s) => s.setRegion);
@@ -67,7 +73,7 @@ export default function Sidebar({
   }
 
   return (
-    <div className="relative z-[var(--z-desktop-sidebar)] flex h-full w-[400px] flex-shrink-0 flex-col bg-[var(--color-deep-blue)] text-white">
+    <div className="relative z-[var(--z-desktop-sidebar)] flex h-full w-[400px] flex-shrink-0 flex-col border-r border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)]">
       <div className="flex-shrink-0 px-6 pb-3.5 pt-6">
         {/* 이 앱을 vercel.app 주소로 직접 열거나 북마크해 들어온 사람은 매거진그린으로
             돌아갈 길이 없었다(GARDEN MAP 배지가 링크가 아니었다). 배지 왼쪽에 브랜드
@@ -75,34 +81,30 @@ export default function Sidebar({
             target="_top": 이 앱은 magazinegreen.co.kr/garden-map 에서 iframe 으로도
             열린다. target 없이 두면 iframe 안에서 다시 홈페이지를 여는 꼴이 되어 액자
             속 액자처럼 보인다. _top 은 iframe 이 아닐 때는 그냥 현재 창 이동과 같다. */}
-        <div className="flex items-center gap-2">
-          <a
-            href="https://magazinegreen.co.kr"
-            target="_top"
-            className="tp-caption inline-flex items-center gap-1.5 bg-white/10 px-3.5 py-1 text-white/80 transition hover:bg-white/20"
-          >
-            MAGAZINE GREEN
-          </a>
-          <span className="tp-caption inline-flex items-center gap-1.5 border-[1.5px] border-[var(--color-neon-yellow)] px-3.5 py-1 text-[var(--color-neon-yellow)]">
-            GARDEN MAP
-          </span>
-        </div>
-        <h1 className="tp-title mt-2.5">정원·조경 지도</h1>
-        <p className="tp-body mt-1 text-[var(--color-muted)]">
-          지역과 검색어를 입력하면 조경회사·조경수/자재·공원/수목원 결과가 한번에 표시됩니다.
+        {/* [C안 12-20] 검은 머리띠·배지 두 개를 걷어내고 휴대폰과 같은 종이색으로. 돌아가는 길은 밑줄 글자 하나. */}
+        <a
+          href="https://magazinegreen.co.kr"
+          target="_top"
+          className="tp-meta text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4 hover:text-[var(--fg)]"
+        >
+          ← 매거진그린
+        </a>
+        <h1 className="tp-title mt-3">정원·조경 지도</h1>
+        <p className="mt-1.5 text-[14px] leading-[1.5] text-[var(--fg-2)]">
+          조경회사, 조경수·자재, 공원·수목원을 지역과 검색어로 찾습니다.
         </p>
       </div>
 
       <div className="flex-shrink-0 px-6">
-        <div className="relative flex items-center gap-1.5 bg-white/10 p-2">
+        <div className="relative flex items-center gap-1 border border-[var(--fg)] bg-white p-1">
           <select
             value={storeRegion}
             onChange={(e) => setRegion(e.target.value as Region)}
-            className="min-h-[40px] flex-shrink-0 bg-white/10 px-3 text-[13px] font-bold text-white outline-none"
+            className="min-h-[40px] flex-shrink-0 bg-transparent px-2 text-[14px] font-semibold text-[var(--fg)] outline-none"
             style={{ maxWidth: 82 }}
           >
             {REGION_LIST.map((r) => (
-              <option key={r} value={r} className="text-[var(--color-deep-blue)]">
+              <option key={r} value={r}>
                 {r}
               </option>
             ))}
@@ -119,12 +121,12 @@ export default function Sidebar({
               }
             }}
             placeholder="예: 조경, 잔디, 수목원…"
-            className="tp-body min-h-[40px] min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/40"
+            className="min-h-[40px] min-w-0 flex-1 border-l border-[var(--line)] bg-transparent pl-3 text-[var(--fg)] outline-none placeholder:text-[var(--fg-2)]"
           />
           <button
             onClick={() => onSubmit()}
             aria-label="검색"
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[var(--color-neon-yellow)] text-lg text-[var(--color-deep-blue)]"
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center bg-[var(--fg)] text-[var(--color-paper)]"
           >
             <InfoIcon name="search" size={20} />
           </button>
@@ -133,14 +135,14 @@ export default function Sidebar({
               categories={getCategorySuggestions(searchTerm)}
               recent={searchTerm.trim() ? [] : recent}
               onPick={pick}
-              variant="dark"
+              variant="light"
             />
           )}
         </div>
         <button
           onClick={onNearby}
           disabled={locating}
-          className="tp-caption mt-2 w-full border-[1.5px] border-[var(--color-neon-yellow)] py-2.5 text-[var(--color-neon-yellow)] disabled:opacity-50"
+          className="mt-2 flex w-full items-center justify-center gap-1.5 border border-[var(--fg)] py-2.5 text-[14px] font-semibold text-[var(--fg)] transition-colors hover:bg-[var(--fg)] hover:text-[var(--color-paper)] disabled:opacity-50"
         >
           <InfoIcon name="pin" size={18} /> 내 주변에서 찾기
         </button>
@@ -150,34 +152,37 @@ export default function Sidebar({
         <FilterChips onReset={onReset} canReset={canReset} />
       </div>
 
-      <div className="mt-3 flex flex-shrink-0 items-center justify-between gap-2 px-6">
-        <span className="tp-caption min-w-0 truncate text-[var(--color-neon-yellow)]">{statusLabel}</span>
-        {onExitMode && (
-          <button
-            onClick={onExitMode}
-            className="tp-caption flex-shrink-0 border border-white/25 px-2.5 py-1 text-[12px] text-white/70"
-          >
-            지도 탐색으로 ✕
-          </button>
-        )}
-      </div>
-      <div className="px-6 pb-2 pt-1 text-[12px] tabular-nums text-white/50">
-        {isFetching ? "검색 중…" : hasSearched ? `${places.length}곳 표시 중${activeGroupLabel ? ` (${activeGroupLabel})` : ""}` : ""}
+      {/* 건수 + 지금 무엇을 보는지 + (걸려 있으면) 분류 필터 끄기 — 휴대폰 시트 머리와 같은 줄 */}
+      <div className="mt-4 flex flex-shrink-0 items-baseline gap-2 border-b border-[var(--fg)] px-6 pb-3">
+        {hasSearched && !isFetching && <span className="tp-num text-[28px] leading-none tracking-[-0.025em]">{places.length}</span>}
+        <span className="tp-meta min-w-0 truncate text-[var(--fg-2)]">{isFetching ? "검색 중…" : `${hasSearched ? "곳 · " : ""}${statusLabel}`}</span>
+        <span className="ml-auto flex flex-shrink-0 items-baseline gap-3">
+          {activeGroupLabel && onClearGroup && (
+            <button onClick={onClearGroup} className="tp-meta font-semibold text-[var(--color-accent)]" aria-label={`${activeGroupLabel} 필터 끄기`}>
+              {activeGroupLabel}만 ✕
+            </button>
+          )}
+          {onExitMode && (
+            <button onClick={onExitMode} className="tp-meta text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
+              {exitLabel}
+            </button>
+          )}
+        </span>
       </div>
 
-      <div className="mt-1.5 flex flex-1 flex-col overflow-hidden bg-white text-[#111111]">
+      <div className="flex flex-1 flex-col overflow-hidden">
         {selectedPlace ? (
           <div className="flex-1 overflow-y-auto px-5 pt-5 pb-6">
             <button
               onClick={onClosePlace}
-              className="tp-caption mb-3 inline-flex items-center gap-1 text-[var(--color-deep-blue)]"
+              className="tp-meta mb-4 inline-flex items-center gap-1 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
             >
               ← 목록으로
             </button>
             <DetailContent place={selectedPlace} region={region} />
           </div>
         ) : (
-          <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} />
+          <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} searchTerm={emptyTerm} filterLabel={activeGroupLabel} onClearFilter={onClearGroup} />
         )}
       </div>
     </div>

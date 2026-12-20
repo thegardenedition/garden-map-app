@@ -14,10 +14,16 @@ export default function PlaceList({
   places,
   onSelect,
   hasSearched,
+  searchTerm,
+  filterLabel,
+  onClearFilter,
 }: {
   places: Place[];
   onSelect: (place: Place) => void;
   hasSearched: boolean;
+  searchTerm?: string; // 검색 모드일 때만 — 결과 없음 안내가 실제 원인을 말하게
+  filterLabel?: string | null;
+  onClearFilter?: () => void;
 }) {
   const parentRef = useRef<HTMLDivElement | null>(null);
   const virtualizer = useVirtualizer({
@@ -31,7 +37,15 @@ export default function PlaceList({
     return <EmptyState title="검색어를 입력해주세요" body="예: 조경, 잔디, 수목원, 공원" />;
   }
   if (places.length === 0) {
-    return <EmptyState title="이 지역에는 아직 등록된 공간이 없습니다" body="다른 지역이나 검색어로 다시 시도해보세요." />;
+    // 12-20 점검: 「전국」 + 검색어 + 분류 필터로 0건인데 「이 지역에는 없다」고 말하던 것을 바로잡는다.
+    const what = searchTerm ? `「${searchTerm}」` : "이 지도 안";
+    return (
+      <EmptyState
+        title={`${what}${filterLabel ? `에서 ${filterLabel}` : ""} 결과가 없어요`}
+        body={filterLabel ? `${filterLabel} 필터를 끄면 다른 분류까지 찾아요.` : searchTerm ? "다른 말로 찾거나 지역을 넓혀 보세요." : "지도를 옮기거나 축소해 보세요."}
+        action={filterLabel && onClearFilter ? { label: `${filterLabel} 필터 끄기`, onClick: onClearFilter } : undefined}
+      />
+    );
   }
 
   return (
@@ -47,10 +61,10 @@ export default function PlaceList({
               size={12}
             />
           );
+          const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
           return (
-            <button
+            <div
               key={place.placeId}
-              onClick={() => onSelect(place)}
               style={{
                 position: "absolute",
                 top: 0,
@@ -59,7 +73,11 @@ export default function PlaceList({
                 height: row.size,
                 transform: `translateY(${row.start}px)`,
               }}
-              className="flex flex-col items-start justify-center border-b border-[var(--line)] px-6 text-left transition-colors duration-150 active:bg-[#efece4]"
+              className="flex items-center border-b border-[var(--line)] pr-4"
+            >
+            <button
+              onClick={() => onSelect(place)}
+              className="flex h-full min-w-0 flex-1 flex-col items-start justify-center pl-6 pr-3 text-left transition-colors duration-150 active:bg-[#efece4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
                 <span className="tp-meta inline-flex items-center gap-1 text-[var(--fg-2)]">
@@ -72,9 +90,16 @@ export default function PlaceList({
                   </span>
                 )}
               </div>
-              <div className="tp-name text-[18px] text-[var(--fg)]">{place.placeName}</div>
-              <div className="mt-0.5 text-[13px] leading-[1.45] text-[var(--fg-2)]">{place.address}</div>
+              <div className="tp-name w-full truncate text-[18px] text-[var(--fg)]">{place.placeName}</div>
+              <div className="mt-0.5 w-full truncate text-[13px] leading-[1.45] text-[var(--fg-2)]">{place.address}</div>
             </button>
+            {/* 12-20 점검: 목록에서도 상세를 열지 않고 바로 전화 */}
+            {tel && (
+              <a href={`tel:${tel}`} aria-label={`${place.placeName} 전화`} className="flex h-11 flex-shrink-0 items-center border border-[var(--fg)] px-3.5 text-[13px] font-semibold text-[var(--fg)]">
+                전화
+              </a>
+            )}
+            </div>
           );
         })}
       </div>
