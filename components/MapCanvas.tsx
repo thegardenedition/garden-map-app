@@ -819,7 +819,8 @@ export default function MapCanvas({
           strategy="afterInteractive"
         />
       ) : null}
-      <div ref={mapDivRef} className="absolute inset-0 h-full w-full" style={{ touchAction: "none", background: "#eef1ee" }} />
+      {/* isolate: 네이버 로고·안내 줄(z-index 100)이 광고 안내창 같은 우리 창 위로 올라오지 않게 지도 안에 가둔다 */}
+      <div ref={mapDivRef} className="absolute inset-0 isolate h-full w-full" style={{ touchAction: "none", background: "#eef1ee" }} />
       {!CLIENT_ID || authFailed ? (
         <div className="absolute inset-0 grid place-items-center p-6 text-center text-[14px] text-[#5b6660]">
           {authFailed
