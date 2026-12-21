@@ -30,8 +30,8 @@ http://localhost:3000 에서 확인.
 ## 네이버 리뉴얼(feat/naver-map-renewal) 라이브 전 점검
 - 먼저 웹플로 방침 시행 배너(12-26, 디자인 진단 발행)가 라이브인지 확인 → 그다음 [배포 예고] → 5분 → 대표 「예」. 네이버 지도 라이브는 방침 시행(2026-12-26) 뒤, 지도 안내 한 줄(로고 옆) 포함.
 - 서버 환경변수: 네이버 키 2개, `NEXT_PUBLIC_SHOW_PROJECTS=on`. `NEXT_PUBLIC_PARTNER_GUIDE_URL`·`NEXT_PUBLIC_OWNER_EDIT_OPEN`은 총괄·대표 결정 전까지 비움.
-- 파트너(`partner`)·사업자 확인(`verifiedAt`) 값은 03-15 판매·확인 절차 전엔 비어 있어야 한다. `TEMP MOCK`이 코드에 없는지 `grep -rn "TEMP MOCK" app components lib`.
-- 총괄 대조(12-20): 광고 표기는 법무 최종본(efa3a50·d36b825 기준) 그대로 / 「사업자 확인」 배지는 대표 확정 뒤에만(값이 비면 안 보임) / 「내 주변」은 11km 격자 bbox만 서버로, 공원 거리는 브라우저 안에서 계산, 마지막 본 곳(gm-last-view)은 localStorage에만.
+- 파트너(`partner`) 값은 03-15 판매 전엔 비어 있어야 한다. `TEMP MOCK`이 코드에 없는지 `grep -rn "TEMP MOCK" app components lib`.
+- 총괄 대조(12-20): 광고 표기는 법무 최종본(efa3a50·d36b825 기준) 그대로 / 「사업자 확인」 배지는 화면에서 뺌(대표 12-21) / 「내 주변」은 11km 격자 bbox만 서버로, 공원 거리는 브라우저 안에서 계산, 마지막 본 곳(gm-last-view)은 localStorage에만.
 - 채널그린 제외(법무 12-20): `lib/types.ts` 의 `isSameOperator` 가 지금 대장의 채널그린 사업장을 모두 잡는지 확인. 주소 이전·지점으로 새 번호가 생겼으면 목록을 고친다(표시 없이 노출 금지).
 
 ## ⚠️ 배포 후 반드시 해야 할 것: 카카오 개발자 콘솔에 새 도메인 등록

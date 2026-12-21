@@ -95,14 +95,6 @@ export function projectLimit(p: { partner?: string }): number {
 export function visibleProjectCount(p: { partner?: string; projectCount?: number; projectSlugs?: string[] }): number {
   return Math.min(p.projectCount ?? p.projectSlugs?.length ?? 0, projectLimit(p));
 }
-// [법무 12-20] 무료 「사업자 확인」 — 연두 금지, 「광고ⓘ」(둥근 테두리)와 다른 모양(테두리 없음), 둘 다면 광고가 앞.
-// 반드시 isBusinessVerified(place) 결과로만 보인다(12개월 지나면 자동으로 내려감).
-export function VerifiedTag({ className = "" }: { className?: string }) {
-  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap text-[12px] text-[var(--fg-2)] ${className}`}>✓ 사업자 확인</span>;
-}
-export const verifiedNote = (verifiedAt?: string) =>
-  `사업자등록과 연락처가 맞는지 업체에 직접 확인했어요. 시공 품질이나 실력을 보증하거나 추천하는 표시는 아니에요. 광고비를 받지 않아요. (${(verifiedAt ?? "").replace(/^(\d{4})-0?(\d{1,2})$/, "$1년 $2월")} 확인)`;
-
 export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
   // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.
   if (info)
