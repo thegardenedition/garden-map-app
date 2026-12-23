@@ -194,6 +194,15 @@ async function fetchBizV2(query: BizV2Query): Promise<Place[]> {
   return (await fetchBizV2Page(query)).places;
 }
 
+// 업체↔아카이브 작품. 사람이 확인한 것만(대표 12-24). 이름·사업자번호 자동 매칭 금지
+const PROJECT_LINKS: Record<string, string[]> = {
+  "v2-6829": ["cafe-injungri"],
+  "v2-df-E09005725": ["cafe-injungri"],
+  "v2-5471": ["sujung-garden"],
+  "v2-df-E09006655": ["sujung-garden"],
+  "v2-df-E09005548": ["pocheon-winter-garden"],
+};
+
 // rawCount = 서버가 돌려준 행 수(좌표 없는 행을 거르기 전). 쪽 넘김을 멈출 때 이 값을 본다.
 async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; rawCount: number }> {
   const params = new URLSearchParams();
@@ -224,6 +233,7 @@ async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; raw
       source: "kakao" as const,
       distanceM: typeof r.distance_m === "number" ? r.distance_m : null,
       businessCategory: r.category_path || null,
+      projectSlugs: PROJECT_LINKS[`v2-${r.id}`],
     }));
   return { places, rawCount: rows.length };
 }
