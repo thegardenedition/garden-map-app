@@ -182,7 +182,7 @@ export default function Sidebar({
             <DetailContent place={selectedPlace} region={region} />
           </div>
         ) : (
-          <PlaceList places={places} numbered hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} searchTerm={emptyTerm} filterLabel={activeGroupLabel} onClearFilter={onClearGroup} />
+          <PlaceList places={places} numbered hasSearched={hasSearched && !isLoading} onSelect={onSelectPlace} searchTerm={emptyTerm} filterLabel={activeGroupLabel} onClearFilter={onClearGroup} onClearSearch={onExitMode} />
         )}
       </div>
     </div>

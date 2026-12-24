@@ -43,7 +43,7 @@ const KOREA_SW = { lat: 33.05, lng: 125.05 };
 const KOREA_NE = { lat: 38.62, lng: 129.62 };
 
 // 고른 핀을 시트 위 띠 가운데에 놓을 때, 시트를 못 찾으면 쓰는 대비값(화면 높이 비율).
-const SELECTED_PIN_SHEET_VH = 0.3;
+const SELECTED_PIN_SHEET_VH = 0.3; // 시트를 못 잴 때만 쓰는 어림값(실제 높이는 min(30%, 280px))
 
 const TIER_MID_ZOOM = 13;
 const TIER_NEAR_ZOOM = 14; // 12-20: 15→14 — 첫 화면(줌 14)부터 이름이 보이게. 겹치는 이름은 이름표 자리 계산이 숨긴다
@@ -712,7 +712,8 @@ export default function MapCanvas({
     const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
     const top = mapDiv && topEl ? Math.max(topEl.getBoundingClientRect().bottom - mapDiv.getBoundingClientRect().top, 0) : 0;
     lastFitAtRef.current = Date.now();
-    map.fitBounds(b, { top: top + 32, right: 80, bottom: 32, left: 40 });
+    // [12-24 정밀검토 ①] 32·40px 여백이면 가장자리 번호 핀(26px)·묶음 원이 필터 줄 밑·화면 끝에 반쯤 걸렸다.
+    map.fitBounds(b, { top: top + 52, right: 88, bottom: 52, left: 56 });
   }, [places]);
 
   // 주소 링크(?lat&lng)로 열기: 지도 준비와 좌표가 모두 갖춰지면 한 번만.

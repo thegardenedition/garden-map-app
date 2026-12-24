@@ -25,8 +25,12 @@ const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
 
 // minTopPx: 시트가 이보다 위로는 올라가지 않는다. 상단 검색바·필터 칩을 덮지 않게 하려고
 // 화면 쪽에서 그 스택의 아래 끝을 재서 넘겨준다. 못 재면 0 이라 예전과 같이 동작한다.
+// [12-24 정밀검토 ②] 카드 칸(peek)은 내용이 약 254px 이라, 태블릿처럼 화면이 크면 30% 중 밑이 비었다 — 280px 에서 멈춘다.
+// page.tsx 의 지도 칸 bottom-[min(30dvh,280px)] 과 짝.
+export const PEEK_MAX_PX = 280;
 function pxFor(snap: SheetSnap, viewportH: number, minTopPx = 0) {
-  return Math.max(viewportH * (1 - SNAP_VH[snap]), minTopPx);
+  const h = snap === "peek" ? Math.min(viewportH * SNAP_VH.peek, PEEK_MAX_PX) : viewportH * SNAP_VH[snap];
+  return Math.max(viewportH - h, minTopPx);
 }
 
 export default function BottomSheet({

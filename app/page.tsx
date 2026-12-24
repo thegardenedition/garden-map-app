@@ -574,7 +574,7 @@ export default function Page() {
   return (
     <div className="relative mx-auto h-[100dvh] w-full overflow-hidden bg-[var(--color-paper)]">
       {/* 12-20: 지도 아래 끝을 목록 시트 peek(30%) 위에 맞춘다. isolate 로 네이버 로고·축척(z100)이 시트·카드 위로 새어 나오지 않게 가둔다. */}
-      <div className="absolute inset-x-0 top-0 bottom-[30dvh] isolate">{mapCanvas}</div>
+      <div className="absolute inset-x-0 top-0 bottom-[min(30dvh,280px)] isolate">{mapCanvas}</div>
 
       {/* [빈 곳으로는 지도를 만질 수 있어야 한다]
           이 상자는 배지·검색바·칩을 세로로 쌓는 껍데기인데, 눈에는 안 보여도 x 12~381,
@@ -731,7 +731,7 @@ export default function Page() {
         ) : (
           <>
             {/* 12-20 점검 3: 목록도 카드와 같은 순서·번호(01…) — 지도 핀 번호와 한 뜻 */}
-            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} />
+            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} onClearSearch={exitToBrowse} />
             {/* 12-20 점검 8: 매거진그린으로 나가는 길은 건수 줄이 아니라 목록 맨 아래에. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
             {mounted && (
               <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta flex-shrink-0 px-6 py-3 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">

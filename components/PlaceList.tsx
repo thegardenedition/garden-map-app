@@ -17,6 +17,7 @@ export default function PlaceList({
   searchTerm,
   filterLabel,
   onClearFilter,
+  onClearSearch,
   numbered = false,
 }: {
   places: Place[];
@@ -25,6 +26,7 @@ export default function PlaceList({
   searchTerm?: string; // 검색 모드일 때만 — 결과 없음 안내가 실제 원인을 말하게
   filterLabel?: string | null;
   onClearFilter?: () => void;
+  onClearSearch?: () => void; // 검색 0건일 때 「검색 지우기」 — 문구만 있고 다음 행동이 없었다(12-24 정밀검토 ③)
   numbered?: boolean; // 카드·지도 핀과 같은 번호(01…, 앞 40곳)
 }) {
   const parentRef = useRef<HTMLDivElement | null>(null);
@@ -45,7 +47,13 @@ export default function PlaceList({
       <EmptyState
         title={`${what}${filterLabel ? `에서 ${filterLabel}` : ""} 결과가 없어요`}
         body={filterLabel ? `${filterLabel} 필터를 끄면 다른 분류까지 찾아요.` : searchTerm ? "다른 말로 찾거나 지역을 넓혀 보세요." : "지도를 옮기거나 축소해 보세요."}
-        action={filterLabel && onClearFilter ? { label: `${filterLabel} 필터 끄기`, onClick: onClearFilter } : undefined}
+        action={
+          filterLabel && onClearFilter
+            ? { label: `${filterLabel} 필터 끄기`, onClick: onClearFilter }
+            : searchTerm && onClearSearch
+              ? { label: "검색 지우고 지도 둘러보기", onClick: onClearSearch }
+              : undefined
+        }
       />
     );
   }
