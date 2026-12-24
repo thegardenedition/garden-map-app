@@ -156,7 +156,17 @@ export default function Page() {
     const lng = parseFloat(params.get("lng") ?? "");
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       setUrlFocusCoords({ lat, lng });
+      return;
     }
+    // 이미 위치를 허용한 사람만 바로 「내 주변」으로 연다(대표 12-24). 묻기·거부 상태면 허용 창을 띄우지 않는다.
+    // 서버로는 handleNearby 경로대로 11km 칸(coarseNearbyBbox)만 간다.
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((st) => {
+        if (st.state === "granted") handleNearby(true);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [locating, setLocating] = useState(false);
@@ -320,6 +330,7 @@ export default function Page() {
   // 사이클에 일어남). overrideTerm을 받아 그 값을 우선하면 이 경쟁을 피할 수 있다.
   function runSearch(overrideTerm?: string) {
     const term = (overrideTerm ?? searchTerm).trim();
+    userActedRef.current = true;
     setNearbyCoords(null);
     setLocateCoords(null);
     setMovedCoords(null);
@@ -329,7 +340,13 @@ export default function Page() {
     if (term) addRecentSearch(term);
   }
 
-  function handleNearby() {
+  // 자동 시작 위치를 기다리는 동안 사람이 검색·◎를 먼저 했으면 결과를 덮지 않는다.
+  const userActedRef = useRef(false);
+
+  // silent: 지도를 열 때 자동으로 부른 경우. 버튼 클릭 이벤트가 들어와도 true 로 읽히지 않게 === true 로만 본다.
+  function handleNearby(silent?: unknown) {
+    const auto = silent === true;
+    if (!auto) userActedRef.current = true;
     if (!navigator.geolocation) {
       alert("위치 확인이 지원되지 않는 브라우저입니다.");
       return;
@@ -338,6 +355,7 @@ export default function Page() {
     getPositionWithFallback(
       (pos) => {
         setLocating(false);
+        if (auto && userActedRef.current) return;
         setSubmittedTerm("");
         setLocateCoords(null);
         setMovedCoords(null);
@@ -348,13 +366,14 @@ export default function Page() {
       },
       (err) => {
         setLocating(false);
-        alert(geoErrorMessage(err));
+        if (!auto) alert(geoErrorMessage(err));
       }
     );
   }
 
   function handleLocateOnly() {
     if (!navigator.geolocation) return;
+    userActedRef.current = true;
     // 예전엔 찾는 동안(최대 10초) 버튼에 아무 변화가 없어 눌린 건지조차 알 수 없었다.
     setLocating(true);
     getPositionWithFallback(
