@@ -239,7 +239,7 @@ export default function Page() {
   const bizQuery = useBizSearch(region, submittedTerm);
   const parkQuery = useParkSearch(submittedTerm);
   const nearbyQuery = useNearbySearch(nearbyCoords, activeGroup);
-  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode);
+  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode, Boolean(locateCoords));
   const projectPinsQuery = useProjectPins();
 
   const rawPlaces = useMemo(() => {

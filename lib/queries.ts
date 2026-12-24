@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { GroupId, Place, Region, SubId } from "./types";
 import type { Bbox } from "./api";
@@ -8,6 +8,7 @@ import { SHOW_PROJECTS } from "./exposure";
 import {
   isRetriableError,
   browseByBbox,
+  coarseGridBbox,
   browseByCategory,
   searchBizPlaces,
   searchNearbyAdaptive,
@@ -120,22 +121,37 @@ export function useBrowseSearch(
   group: GroupId | null,
   sub: SubId | null,
   viewport: Viewport | null,
-  enabled: boolean
+  enabled: boolean,
+  coarse = false // ◎로 내 자리에 왔을 때: 서버에는 11km 칸만 묻고 화면 범위는 브라우저에서 거른다
 ): UseQueryResult<Place[]> {
   const useBbox = Boolean(viewport) && (viewport as Viewport).level <= VIEWPORT_MAX_LEVEL;
-  const snapped = useMemo(
+  const screen = useMemo(
     () => (useBbox && viewport ? snapBbox(viewport.bbox) : null),
     [useBbox, viewport]
+  );
+  const cellKey = coarse && screen ? coarseGridBbox(screen).join(",") : null;
+  const snapped = useMemo<Bbox | null>(
+    () => (cellKey ? (cellKey.split(",").map(Number) as Bbox) : screen),
+    [cellKey, screen]
+  );
+  const selectScreen = useCallback(
+    (places: Place[]) => {
+      if (!cellKey || !screen) return places;
+      const [a, b, c, d] = screen;
+      return places.filter((p) => p.coordinates[0] >= a && p.coordinates[0] <= c && p.coordinates[1] >= b && p.coordinates[1] <= d);
+    },
+    [cellKey, screen]
   );
 
   return useQuery({
     queryKey: useBbox
-      ? ["browse", "bbox", snapped, group, sub]
+      ? ["browse", cellKey ? "cell" : "bbox", snapped, group, sub]
       : ["browse", "nationwide", region, group, sub],
     queryFn: () =>
       useBbox && snapped
-        ? browseByBbox(snapped, group, sub)
+        ? browseByBbox(snapped, group, sub, Boolean(cellKey))
         : browseByCategory(region, group, sub),
+    select: selectScreen,
     enabled: enabled && (!useBbox || Boolean(snapped)),
     retry: (count, err) => isRetriableError(err) && count < 2,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
