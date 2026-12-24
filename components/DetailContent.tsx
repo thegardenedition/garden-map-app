@@ -136,7 +136,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
       <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
         <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
-        <span className="min-w-0 flex-1 break-words">{place.address}</span>
+        <span className="min-w-0 flex-1 break-words [text-wrap:pretty] [word-break:keep-all]">{place.address}</span>
       </p>
       {projectCount > 0 && (
         <div className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
@@ -244,7 +244,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             muted={!place.homepageDirect && !naverHomepage.data}
             href={place.homepageDirect || naverHomepage.data}
           />
-          <InfoRow icon={<InfoIcon name="pin" />} label="출처" value={place.homepage ? "카카오맵" : "네이버"} />
+          <InfoRow icon={<InfoIcon name="pin" />} label="정보 제공" value={place.homepage ? "카카오맵" : "네이버"} />
         </div>
       )}
 

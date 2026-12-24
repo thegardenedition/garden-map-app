@@ -683,9 +683,9 @@ export default function Page() {
               onClick={() => setMapUiHidden((v) => !v)}
               aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
               title={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
-              className="grid h-11 w-11 place-items-center text-[16px] leading-none"
+              className="grid h-11 w-11 place-items-center"
             >
-              {mapUiHidden ? "⌄" : "⌃"}
+              <InfoIcon name={mapUiHidden ? "collapse" : "expand"} size={18} />
             </button>
             <button
               onClick={handleNearby}
