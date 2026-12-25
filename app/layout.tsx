@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "정원·조경 지도 — 디딤돌과 이끼, 지피식물 사진" }],
   },
+  appleWebApp: { capable: true, title: "정원 지도", statusBarStyle: "default" }, // 아이폰 홈 화면에서 주소창 없이 열기
   twitter: { card: "summary_large_image", title: "정원·조경 지도", description: DESCRIPTION, images: ["/og.jpg"] },
 };
 
