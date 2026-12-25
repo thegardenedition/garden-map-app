@@ -358,8 +358,11 @@ export default function MapCanvas({
       center: new N.LatLng(lastView?.lat ?? SEOUL_METRO.lat, lastView?.lng ?? SEOUL_METRO.lng),
       zoom: lastView?.z ?? toZoom(SEOUL_METRO.level),
       // 국토 밖(북한·중국·일본)이 화면을 채우지 않게: 가장 넓게 봐도 대한민국까지만.
-      maxBounds: new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng)),
-      minZoom: 7,
+      // 12-25: 휴대폰은 7보다 못 넓혀 전국 검색 결과(제주~속초)가 화면 밖에 걸렸다 — 5까지 열고, 위 검색줄·아래 여백만큼 바깥을 조금 허용한다.
+      maxBounds: onDesktop
+        ? new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng))
+        : new N.LatLngBounds(new N.LatLng(KOREA_SW.lat - 0.75, KOREA_SW.lng - 0.65), new N.LatLng(KOREA_NE.lat + 0.8, KOREA_NE.lng + 0.68)),
+      minZoom: onDesktop ? 7 : 5,
       scaleControl: true,
       logoControl: true,
       // 12-20: 오른쪽 아래는 지도 버튼 3단이 차지한다 — 로고·축척·안내는 왼쪽 아래에 모은다.
