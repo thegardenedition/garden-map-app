@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import MapCanvas from "@/components/MapCanvas";
 import TopBar from "@/components/TopBar";
 import FilterChips from "@/components/FilterChips";
+import InstallHint from "@/components/InstallHint";
 import BottomSheet from "@/components/BottomSheet";
 import PlaceList from "@/components/PlaceList";
 import PlaceCards from "@/components/PlaceCards";
@@ -624,6 +625,9 @@ export default function Page() {
             {/* 12-20 점검 5: 검색하면 탭이 「필터 ▾」로 바뀌던 것 — 같은 기능이 두 모양이라 탭 하나로 둔다. */}
             <div className="pointer-events-auto">
               <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
+            </div>
+            <div className="pointer-events-auto">
+              <InstallHint />
             </div>
           </motion.div>
           )}
