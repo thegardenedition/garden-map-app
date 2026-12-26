@@ -81,6 +81,7 @@ function Panel({ place, region, onClose }: { place: Place; region: Region; onClo
   const reduce = useReducedMotion();
   const off = useMotionValue(10000);
   const startedExpanded = useRef(false);
+  const measureRef = useRef<() => void>(() => {});
 
   useLayoutEffect(() => {
     const shell = shellRef.current;
@@ -97,6 +98,7 @@ function Panel({ place, region, onClose }: { place: Place; region: Region; onClo
       // 고른 핀 자리 맞추기(MapCanvas)가 읽는 「처음 높이」 윗변 — 판의 변형·등장 움직임과 무관한 값. 화면 그리기 전에 적어 둔다.
       if (shell.parentElement) shell.parentElement.dataset.gmDetailBase = String(Math.max(f - Math.min(n, h * 0.7), 0));
     };
+    measureRef.current = measure;
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(shell);
@@ -104,6 +106,8 @@ function Panel({ place, region, onClose }: { place: Place; region: Region; onClo
     return () => ro.disconnect();
   }, []);
 
+  // 열린 채 다른 핀을 고르면: 그리기 전에 새 내용으로 다시 재서 gmDetailBase 를 고친다(MapCanvas 가 옛 값을 읽지 않게, 디자인 진단 12-27).
+  useLayoutEffect(() => measureRef.current(), [place.placeId]);
   // 다른 곳을 고르면 처음 높이로
   useEffect(() => setExpanded(false), [place.placeId]);
   // 접히면 내용을 맨 위로(가려진 채 중간부터 보이지 않게)
