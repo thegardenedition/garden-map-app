@@ -97,13 +97,19 @@ const PIN_CSS = `
 .gm-cl-hit{position:relative;cursor:pointer}
 .gm-cl-n{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:800;line-height:1;font-family:Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;pointer-events:none}
 /* [12-20 애플 검사 ②] 누른 핀은 튀지 않고 곧장 커져 멈춘다 — 튕김은 던진 동작에만 */
-.gm-on{animation:gmPinDrop .2s cubic-bezier(.2,.8,.2,1) both}
-@keyframes gmPinDrop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+/* [12-27 핀 누름 모션] 상자 가운데가 아니라 핀 끝(땅)에서 커지게 .gm-dt 에 건다. 이름표는 핀이 선 뒤 옆에서 붙고,
+   땅에 한 번 퍼지는 고리가 「여기」를 짚는다(한 번만). fill 은 backwards — 끝난 뒤 :active·hover 확대를 막지 않게. */
+.gm-on .gm-dt{animation:gmPinDrop .24s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes gmPinDrop{0%{transform:translateY(-6px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.gm-on .gm-lb{animation:gmLbIn .2s cubic-bezier(.2,.8,.2,1) .1s backwards}
+@keyframes gmLbIn{0%{opacity:0;translate:-4px 0}100%{opacity:1;translate:0 0}}
+.gm-land .gm-dt::before{content:"";position:absolute;left:50%;top:94%;width:30px;height:10px;margin:-5px 0 0 -15px;border:2px solid ${PIN_PICKED};border-radius:50%;opacity:0;pointer-events:none;animation:gmLand .6s cubic-bezier(.2,.8,.2,1) .12s}
+@keyframes gmLand{0%{transform:scale(.3);opacity:.6}100%{transform:scale(1.6);opacity:0}}
 /* [12-20 애플 검사 ①] 손가락이 닿는 순간 반응 */
 .gm-pn:active .gm-dt{transform:scale(1.2);transition-duration:0s}
 .gm-sp .gm-sp-ph{transition:transform 120ms ease-out}
 .gm-sp:active .gm-sp-ph{transform:scale(1.08);transition-duration:0s}
-@media (prefers-reduced-motion:reduce){.gm-on{animation:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
+@media (prefers-reduced-motion:reduce){.gm-on .gm-dt,.gm-on .gm-lb{animation:none}.gm-land .gm-dt::before{display:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
 `;
 
 // 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
@@ -135,14 +141,14 @@ function dropBox(w: number) {
   return { h, hitW, hitH, top, left: (hitW - w) / 2, ax: hitW / 2, ay: top + (h * 31) / 33, headY: top + (h * 11.5) / 33 };
 }
 
-function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean }): { html: string; hit: number; ax: number; ay: number } {
+function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean; land?: boolean }): { html: string; hit: number; ax: number; ay: number } {
   const w = opts.selected ? 34 : 24; // 한 곳 24px · 고른 곳 34px
   const b = dropBox(w);
   const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const meta = [sub, formatDistance(place.distanceM), place.address].filter(Boolean).join(" · ");
   return {
     html:
-      `<div class="gm-pn${opts.selected ? " gm-on" : ""}" style="width:${b.hitW}px;height:${b.hitH}px;--r:${w / 2}px;--hy:${b.headY.toFixed(1)}px">` +
+      `<div class="gm-pn${opts.selected ? " gm-on" : ""}${opts.land ? " gm-land" : ""}" style="width:${b.hitW}px;height:${b.hitH}px;--r:${w / 2}px;--hy:${b.headY.toFixed(1)}px">` +
       `<span class="gm-dt" style="left:${b.left}px;top:${b.top.toFixed(1)}px">${dropSvg(w, opts.selected ? PIN_PICKED : PIN_INK, true)}</span>` +
       (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" ? " gm-lb-l" : ""}">${esc(shortName(place.placeName))}</span>` : "") +
       `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
@@ -853,7 +859,7 @@ export default function MapCanvas({
     lastAnimatedSelectionRef.current = selectedPlaceId;
 
     selectedMarkerRef.current?.setMap(null);
-    const sel = pinHtml(place, { label: true, selected: true });
+    const sel = pinHtml(place, { label: true, selected: true, land: true }); // 땅 고리는 직접 누른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다
     const h = sel.hit; // 가운데 고정이라 위로 반 지름, 아래로 반 지름 — 높이 전체로 잡아 넉넉히 본다
     let target = new N.LatLng(place.coordinates[1], place.coordinates[0]);
     selectedMarkerRef.current = new N.Marker({
