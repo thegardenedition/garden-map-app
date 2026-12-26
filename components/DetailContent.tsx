@@ -273,6 +273,33 @@ export default function DetailContent({ place, region }: { place: Place; region:
         </a>
       </div>
 
+      {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. 대표 12-24: 맨 아래 → 이름·연락처 바로 아래. */}
+      {projects.length > 0 && (
+        <section className="mt-8" aria-label="이 업체의 프로젝트">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h4 className="text-[14px] font-bold text-[var(--fg)]">이 업체의 프로젝트</h4>
+            <span className="tp-meta text-[var(--fg-2)]">매거진그린 아카이브</span>
+          </div>
+          <ul className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-1" style={{ scrollPaddingInline: 24 }}>
+            {projects.map((p) => (
+              <li key={p.slug} className="w-[200px] flex-shrink-0 snap-start">
+                <a href={p.url} target="_top" className="block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
+                  <img
+                    src={p.thumbnail.startsWith("http") ? p.thumbnail : `${PROJECTS_ORIGIN}${p.thumbnail}`}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-[4/3] w-full bg-[var(--line)] object-cover"
+                  />
+                  <span className="mt-2 block truncate text-[14px] font-semibold text-[var(--fg)]">{p.title}</span>
+                  <span className="tp-meta block truncate text-[var(--fg-2)]">{p.category} · {p.location}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
         {(place.homepageDirect || naverHomepage.data) && (
           <a
@@ -313,33 +340,6 @@ export default function DetailContent({ place, region }: { place: Place; region:
         >
           이 업체 대표님이세요? 정보 수정 요청 →
         </a>
-      )}
-
-      {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. */}
-      {projects.length > 0 && (
-        <section className="mt-8" aria-label="이 업체의 프로젝트">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h4 className="text-[14px] font-bold text-[var(--fg)]">이 업체의 프로젝트</h4>
-            <span className="tp-meta text-[var(--fg-2)]">매거진그린 아카이브</span>
-          </div>
-          <ul className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-1" style={{ scrollPaddingInline: 24 }}>
-            {projects.map((p) => (
-              <li key={p.slug} className="w-[200px] flex-shrink-0 snap-start">
-                <a href={p.url} target="_top" className="block">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
-                  <img
-                    src={p.thumbnail.startsWith("http") ? p.thumbnail : `${PROJECTS_ORIGIN}${p.thumbnail}`}
-                    alt=""
-                    loading="lazy"
-                    className="aspect-[4/3] w-full bg-[var(--line)] object-cover"
-                  />
-                  <span className="mt-2 block truncate text-[14px] font-semibold text-[var(--fg)]">{p.title}</span>
-                  <span className="tp-meta block truncate text-[var(--fg-2)]">{p.category} · {p.location}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       {/* [Sticky CTA] 네온 옐로우 배경 + 딥 블루 텍스트, 탭 시 scale 0.95 햅틱 애니메이션.
