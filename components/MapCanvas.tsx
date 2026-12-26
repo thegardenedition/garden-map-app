@@ -873,7 +873,9 @@ export default function MapCanvas({
       const topPx = topEl ? Math.min(Math.max(topEl.getBoundingClientRect().bottom - mapRect.top, 0), H) : 0;
       // 지도가 화면보다 짧을 수 있어(12-20 모바일) 시트 윗변을 지도 좌표로 옮겨 잰다. offsetTop 은 등장 애니메이션 변형을 무시한다.
       const sheetParent = sheetEl?.offsetParent as HTMLElement | null;
-      const sheetTop = sheetEl && sheetParent ? sheetParent.getBoundingClientRect().top + sheetEl.offsetTop - mapRect.top : H * (1 - SELECTED_PIN_SHEET_VH);
+      // 상세 껍데기는 윗선(minTop)까지 깔리고 판만 밀려 있다 — 「처음 높이」 윗변은 껍데기가 적어 둔 gmDetailBase 를 더한다(12-27 바텀시트).
+      const base = sheetEl?.dataset.gmDetailBase;
+      const sheetTop = sheetEl && sheetParent && base ? sheetParent.getBoundingClientRect().top + sheetEl.offsetTop + Number(base) - mapRect.top : H * (1 - SELECTED_PIN_SHEET_VH);
       const bandBottom = Math.max(Math.min(sheetTop, H), topPx);
       const shiftPx = H / 2 - (topPx + bandBottom) / 2;
       const proj = map.getProjection();

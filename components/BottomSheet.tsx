@@ -91,8 +91,7 @@ export default function BottomSheet({
    */
   const visibleH = useTransform(y, (v) => Math.max(vh - v, 0));
 
-  // 탭(드래그 없이 눌렀다 뗌)일 때 한 단계 펼치는 동작. 손잡이 클릭과 키보드 Enter/Space가
-  // 동일한 규칙을 쓰도록 함수로 뽑아둔다. full 에서는 더 펼칠 곳이 없으니 half 로 접는다.
+  // 탭(드래그 없이 눌렀다 뗌)일 때 카드↔목록을 오간다. 손잡이 클릭과 키보드 Enter/Space 가 같은 규칙.
   function advanceOneStep(from: SheetSnap): SheetSnap {
     return from === "full" ? "peek" : "full";
   }
@@ -216,7 +215,12 @@ export default function BottomSheet({
           {/* 막대는 종이 위 3.36:1(디자인 진단 12-27: --line 은 1.28:1 로 거의 안 보였다). --line 토큰은 그대로. */}
           <div className="h-[3px] w-8 bg-[#7F8881]" />
         </div>
-        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col" style={{ touchAction: snap === "full" ? "pan-y" : "pan-x" }}>
+        <div
+          ref={bodyRef}
+          // 가로 스크롤 칸(카드 넘기기)은 부모 touch-action 이 안 미칠 수 있어 직접 준다(디자인 진단 12-27 ⑧).
+          className={`flex min-h-0 flex-1 flex-col ${snap === "full" ? "[&_.overflow-x-auto]:[touch-action:pan-x_pan-y]" : "[&_.overflow-x-auto]:[touch-action:pan-x]"}`}
+          style={{ touchAction: snap === "full" ? "pan-y" : "pan-x" }}
+        >
           {children}
         </div>
       </motion.div>
