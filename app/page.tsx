@@ -142,6 +142,8 @@ export default function Page() {
   const [submittedTerm, setSubmittedTerm] = useState("");
   const [nearbyCoords, setNearbyCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locateCoords, setLocateCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // 12-26: 한 번이라도 내 위치를 쓴 뒤엔 탐색 조회를 계속 11km 칸으로만 — 「내 주변」을 나오거나 초기화해도 지도가 아직 내 자리라 화면 범위가 곧 위치다(총괄 검토).
+  const [gpsUsed, setGpsUsed] = useState(false);
   const [movedCoords, setMovedCoords] = useState<{ lat: number; lng: number } | null>(null);
   // [지도에서 보기 딥링크] project.magazinegreen.co.kr 상세 페이지의 "지도에서 보기"가
   // ?lat=..&lng=.. 로 이 앱을 연다. useSearchParams()는 Next.js가 정적 렌더링 시 이
@@ -240,7 +242,7 @@ export default function Page() {
   const bizQuery = useBizSearch(region, submittedTerm);
   const parkQuery = useParkSearch(submittedTerm);
   const nearbyQuery = useNearbySearch(nearbyCoords, activeGroup);
-  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode, Boolean(locateCoords));
+  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode, gpsUsed);
   const projectPinsQuery = useProjectPins();
 
   const rawPlaces = useMemo(() => {
@@ -360,6 +362,7 @@ export default function Page() {
         setSubmittedTerm("");
         setLocateCoords(null);
         setMovedCoords(null);
+        setGpsUsed(true);
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setNearbyCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
@@ -380,6 +383,7 @@ export default function Page() {
     getPositionWithFallback(
       (pos) => {
         setLocating(false);
+        setGpsUsed(true);
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setLocateCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
