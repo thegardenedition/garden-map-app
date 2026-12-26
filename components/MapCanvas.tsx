@@ -99,17 +99,21 @@ const PIN_CSS = `
 /* [12-20 애플 검사 ②] 누른 핀은 튀지 않고 곧장 커져 멈춘다 — 튕김은 던진 동작에만 */
 /* [12-27 핀 누름 모션] 상자 가운데가 아니라 핀 끝(땅)에서 커지게 .gm-dt 에 건다. 이름표는 핀이 선 뒤 옆에서 붙고,
    땅에 한 번 퍼지는 고리가 「여기」를 짚는다(한 번만). fill 은 backwards — 끝난 뒤 :active·hover 확대를 막지 않게. */
-.gm-on .gm-dt{animation:gmPinDrop .24s cubic-bezier(.2,.8,.2,1) backwards}
-@keyframes gmPinDrop{0%{transform:translateY(-6px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
-.gm-on .gm-lb{animation:gmLbIn .2s cubic-bezier(.2,.8,.2,1) .1s backwards}
+/* 디자인 진단 12-27: 투명·위치 이동 없이 .7(=24/34)→1 — 누른 핀이 그 자리에서 커진다(깜박 없음). 고른 곳이 정말 바뀐 때만 gm-in 을 붙인다. */
+.gm-in .gm-dt{animation:gmPinDrop .24s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes gmPinDrop{0%{transform:scale(.7)}100%{transform:none}}
+.gm-in .gm-lb{animation:gmLbIn .2s cubic-bezier(.2,.8,.2,1) .1s backwards}
 @keyframes gmLbIn{0%{opacity:0;translate:-4px 0}100%{opacity:1;translate:0 0}}
-.gm-land .gm-dt::before{content:"";position:absolute;left:50%;top:94%;width:30px;height:10px;margin:-5px 0 0 -15px;border:2px solid ${PIN_PICKED};border-radius:50%;opacity:0;pointer-events:none;animation:gmLand .6s cubic-bezier(.2,.8,.2,1) .12s}
-@keyframes gmLand{0%{transform:scale(.3);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.gm-dt svg{position:relative}
+/* 고리는 지도가 도착한 뒤(--ld) 시작한다. 크기는 ease-out, 투명도는 고르게 빠진다. */
+.gm-land .gm-dt::before{content:"";position:absolute;left:50%;top:94%;width:30px;height:10px;margin:-5px 0 0 -15px;border:2px solid ${PIN_PICKED};border-radius:50%;opacity:0;pointer-events:none;animation:gmLand .45s cubic-bezier(.2,.8,.2,1) var(--ld,.12s),gmLandFade .45s linear var(--ld,.12s)}
+@keyframes gmLand{0%{transform:scale(.3)}100%{transform:scale(1.6)}}
+@keyframes gmLandFade{0%{opacity:.8}100%{opacity:0}}
 /* [12-20 애플 검사 ①] 손가락이 닿는 순간 반응 */
 .gm-pn:active .gm-dt{transform:scale(1.2);transition-duration:0s}
 .gm-sp .gm-sp-ph{transition:transform 120ms ease-out}
 .gm-sp:active .gm-sp-ph{transform:scale(1.08);transition-duration:0s}
-@media (prefers-reduced-motion:reduce){.gm-on .gm-dt,.gm-on .gm-lb{animation:none}.gm-land .gm-dt::before{display:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
+@media (prefers-reduced-motion:reduce){.gm-in .gm-dt,.gm-in .gm-lb{animation:none}.gm-land .gm-dt::before{display:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
 `;
 
 // 점 지름: 번호 없는 곳 12 · 카드 번호 26(네모 — 동그란 묶음 원과 구별) · 고른 곳 34. 누르는 영역은 최소 28px.
@@ -141,14 +145,14 @@ function dropBox(w: number) {
   return { h, hitW, hitH, top, left: (hitW - w) / 2, ax: hitW / 2, ay: top + (h * 31) / 33, headY: top + (h * 11.5) / 33 };
 }
 
-function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean; land?: boolean }): { html: string; hit: number; ax: number; ay: number } {
+function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolean; enter?: boolean; land?: string }): { html: string; hit: number; ax: number; ay: number } {
   const w = opts.selected ? 34 : 24; // 한 곳 24px · 고른 곳 34px
   const b = dropBox(w);
   const sub = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label ?? "";
   const meta = [sub, formatDistance(place.distanceM), place.address].filter(Boolean).join(" · ");
   return {
     html:
-      `<div class="gm-pn${opts.selected ? " gm-on" : ""}${opts.land ? " gm-land" : ""}" style="width:${b.hitW}px;height:${b.hitH}px;--r:${w / 2}px;--hy:${b.headY.toFixed(1)}px">` +
+      `<div class="gm-pn${opts.selected ? " gm-on" : ""}${opts.enter ? " gm-in" : ""}${opts.land ? " gm-land" : ""}" style="${opts.land ? `--ld:${opts.land};` : ""}width:${b.hitW}px;height:${b.hitH}px;--r:${w / 2}px;--hy:${b.headY.toFixed(1)}px">` +
       `<span class="gm-dt" style="left:${b.left}px;top:${b.top.toFixed(1)}px">${dropSvg(w, opts.selected ? PIN_PICKED : PIN_INK, true)}</span>` +
       (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" ? " gm-lb-l" : ""}">${esc(shortName(place.placeName))}</span>` : "") +
       `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
@@ -348,6 +352,7 @@ export default function MapCanvas({
   const mapRef = useRef<any>(null);
   const markersRef = useRef<Map<string, any>>(new Map());
   const selectedMarkerRef = useRef<any>(null);
+  const lastPreviewDrawnRef = useRef<string | null>(null); // 카드 핀으로 마지막에 그린 곳 — 같은 곳을 다시 그릴 땐 움직이지 않는다
   const previewMarkerRef = useRef<any>(null);
   const previewSideRef = useRef<true | "left">(true);
   // 지금 카드 핀의 이름표가 지도 오른쪽 끝을 넘으면 왼쪽에 단다 — 끝에 걸린 핀의 이름이 잘리지 않게(디자인 진단 12-26).
@@ -859,15 +864,21 @@ export default function MapCanvas({
     lastAnimatedSelectionRef.current = selectedPlaceId;
 
     selectedMarkerRef.current?.setMap(null);
-    const sel = pinHtml(place, { label: true, selected: true, land: true }); // 땅 고리는 직접 누른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다
-    const h = sel.hit; // 가운데 고정이라 위로 반 지름, 아래로 반 지름 — 높이 전체로 잡아 넉넉히 본다
-    let target = new N.LatLng(place.coordinates[1], place.coordinates[0]);
-    selectedMarkerRef.current = new N.Marker({
-      map,
-      position: target,
-      icon: { content: sel.html, anchor: new N.Point(sel.ax, sel.ay) },
-      zIndex: 100,
-    });
+    // 지금 카드 핀으로 이미 서 있던 곳이면 핀·이름표는 그대로, 고리만(디자인 진단 12-27).
+    const enter = lastPreviewDrawnRef.current !== selectedPlaceId;
+    const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
+    let target = pos;
+    // 땅 고리는 직접 고른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다. 지도가 움직이면 도착(500ms) 즈음에 퍼진다.
+    const put = (ld: string) => {
+      const sel = pinHtml(place, { label: true, selected: true, enter, land: ld });
+      selectedMarkerRef.current = new N.Marker({
+        map,
+        position: pos,
+        icon: { content: sel.html, anchor: new N.Point(sel.ax, sel.ay) },
+        zIndex: 100,
+      });
+    };
+    const h = pinHtml(place, { label: true, selected: true }).hit; // 가운데 고정이라 위로 반 지름, 아래로 반 지름 — 높이 전체로 잡아 넉넉히 본다
 
     const targetZoom = toZoom(4);
     const mapDiv = mapDivRef.current;
@@ -893,7 +904,7 @@ export default function MapCanvas({
         const x = tip.x - nw.x;
         const y = tip.y - nw.y;
         // 12-20: 시트 윗변에 딱 붙은 핀은 가려 보인다 — 끝이 시트에서 40px 넘게 떨어져 있어야 그대로 둔다.
-        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 40) return;
+        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 40) return put(".12s");
       }
       // 화면 가운데에서 띠 가운데까지의 거리(shiftPx)만큼 중심을 아래로 옮긴다. 지금 줌의 좌표계라 배율을 맞춘다.
       const endZoom = Math.max(targetZoom, map.getZoom());
@@ -901,6 +912,7 @@ export default function MapCanvas({
       const k = Math.pow(2, map.getZoom() - endZoom);
       target = proj.fromOffsetToCoord(new N.Point(o.x, o.y + shiftPx * k));
     }
+    put(".42s");
     map.morph(target, Math.max(targetZoom, map.getZoom()), { duration: prefersReducedMotion() ? 0 : 500 });
   }, [selectedPlaceId, places]);
 
@@ -910,12 +922,17 @@ export default function MapCanvas({
     const map = mapRef.current;
     previewMarkerRef.current?.setMap(null);
     previewMarkerRef.current = null;
-    if (!N || !map || !previewPlaceId || selectedPlaceId) return;
+    if (!N || !map || !previewPlaceId || selectedPlaceId) {
+      if (!selectedPlaceId) lastPreviewDrawnRef.current = null;
+      return;
+    }
     const place = places.find((p) => p.placeId === previewPlaceId);
     if (!place) return;
+    const enter = lastPreviewDrawnRef.current !== previewPlaceId; // places·numberOf 가 바뀌어 다시 그릴 땐 움직이지 않는다
+    lastPreviewDrawnRef.current = previewPlaceId;
     const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
     previewSideRef.current = previewLabelSide(place);
-    const pv = pinHtml(place, { label: previewSideRef.current, selected: true });
+    const pv = pinHtml(place, { label: previewSideRef.current, selected: true, enter });
     const h = pv.hit;
     previewMarkerRef.current = new N.Marker({
       map,
