@@ -19,12 +19,10 @@ import {
   useParkSearch,
   useNearbySearch,
   useBrowseSearch,
-  useProjectPins,
   VIEWPORT_MAX_LEVEL,
   type Viewport,
 } from "@/lib/queries";
 import { useIsDesktop } from "@/lib/useIsDesktop";
-import { SHOW_PROJECTS } from "@/lib/exposure";
 import { fetchNaverHomepage, fetchTourIntro, haversineMeters } from "@/lib/api";
 import type { Place } from "@/lib/types";
 import { GROUP_LABEL, isSameOperator } from "@/lib/types";
@@ -111,6 +109,9 @@ function geoErrorMessage(err: GeolocationPositionError): string {
   }
   return "위치를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 }
+
+// 대표 12-27 「프로젝트 핀은 안 보이게」: 작품은 업체 상세 카드로만 보이고 지도에 따로 핀을 꽂지 않는다(매 렌더 새 배열을 만들지 않게 밖에 둔다).
+const NO_PROJECT_PINS: never[] = [];
 
 export default function Page() {
   const isDesktop = useIsDesktop();
@@ -243,7 +244,6 @@ export default function Page() {
   const parkQuery = useParkSearch(submittedTerm);
   const nearbyQuery = useNearbySearch(nearbyCoords, activeGroup);
   const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode, gpsUsed);
-  const projectPinsQuery = useProjectPins();
 
   const rawPlaces = useMemo(() => {
     if (isNearbyMode) return nearbyQuery.data?.places ?? [];
@@ -516,7 +516,7 @@ export default function Page() {
       focusAccuracy={locateAccuracy}
       focusRadius={isNearbyMode ? (nearbyQuery.data?.radiusM ?? null) : null}
       isDesktop={isDesktop}
-      projectPins={SHOW_PROJECTS ? (projectPinsQuery.data ?? []) : []}
+      projectPins={NO_PROJECT_PINS}
       onUserPan={handleUserPan}
       onViewportChange={setViewport}
     />

@@ -14,7 +14,7 @@ import {
   searchNearbyAdaptive,
   type NearbyResult,
   searchParks,
-  fetchProjectPins,
+  fetchProjectWorks,
 } from "./api";
 
 /*
@@ -185,10 +185,11 @@ export function useNearbySearch(
 }
 
 // [프로젝트 연동] 검색어와 무관하게 항상 로드되는 레이어라 debounce 없이 마운트 시 한 번만 가져온다.
-export function useProjectPins() {
+// 상세 「작품 · 기사」 카드(주택정원 포함). 지도 작품 핀은 대표 12-27 지시로 뺐다.
+export function useProjectWorks() {
   return useQuery({
-    queryKey: ["project-pins"],
-    queryFn: fetchProjectPins,
+    queryKey: ["project-works"],
+    queryFn: fetchProjectWorks,
     // 아카이브 비공개 단계에서는 아예 요청하지 않는다(lib/exposure.ts).
     enabled: SHOW_PROJECTS,
     staleTime: 10 * 60_000,

@@ -1,4 +1,4 @@
-import type { GroupId, Place, ProjectPin, Region, SubId } from "./types";
+import type { EditorPick, GroupId, Place, PressArticle, ProjectWork, Region, SubId } from "./types";
 import { CATEGORY_LIKE_TERMS, UMBRELLA_SEARCH_TERMS, classifyBiz, isExcludedName, matchesSearch } from "./classify";
 import parkRegistryRaw from "./park-registry.json";
 
@@ -61,6 +61,9 @@ async function fetchWithRetry(url: string, init?: RequestInit, retries = 2): Pro
   throw lastErr;
 }
 
+// 원본 전화 칸에 「--」처럼 숫자 없는 값이 있다(화면은 빈 값만 숨긴다).
+const phoneOrNull = (tel: string | null | undefined) => (tel && /\d/.test(tel) ? tel : null);
+
 function stripHtml(s: string): string {
   return (s || "").replace(/<[^>]*>/g, "");
 }
@@ -92,7 +95,7 @@ function mapKakaoDoc(doc: KakaoDoc, group: GroupId, sub: SubId): Place {
     categoryDepth2: sub,
     placeName: doc.place_name || "",
     address: doc.road_address_name || doc.address_name || "",
-    contact: doc.phone || null,
+    contact: phoneOrNull(doc.phone),
     coordinates: [parseFloat(doc.x), parseFloat(doc.y)],
     homepage: doc.place_url || null,
     homepageDirect: null,
@@ -140,7 +143,7 @@ async function fetchNaverIndependent(region: Region, keyword: string): Promise<P
       categoryDepth2: cls.sub,
       placeName: name,
       address: d.roadAddress || d.address || "",
-      contact: d.telephone || null,
+      contact: phoneOrNull(d.telephone),
       coordinates: [lng, lat],
       homepage: null,
       homepageDirect,
@@ -203,6 +206,10 @@ const PROJECT_LINKS: Record<string, string[]> = {
   "v2-df-E09005548": ["pocheon-winter-garden"],
 };
 
+// 업체↔매거진 기사·편집부 선정. 총괄 후보 → 대표 확인 뒤에만 적는다. 이름·사업자번호 자동 매칭 금지(12-03)
+const ARTICLE_LINKS: Record<string, PressArticle[]> = {};
+const EDITOR_PICKS: Record<string, EditorPick> = {};
+
 // rawCount = 서버가 돌려준 행 수(좌표 없는 행을 거르기 전). 쪽 넘김을 멈출 때 이 값을 본다.
 async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; rawCount: number }> {
   const params = new URLSearchParams();
@@ -226,7 +233,7 @@ async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; raw
       categoryDepth2: r.sub,
       placeName: r.name || "",
       address: r.addr || "",
-      contact: r.tel || null,
+      contact: phoneOrNull(r.tel),
       coordinates: [parseFloat(String(r.lng)), parseFloat(String(r.lat))],
       homepage: r.homepage || null,
       homepageDirect: null,
@@ -234,6 +241,8 @@ async function fetchBizV2Page(query: BizV2Query): Promise<{ places: Place[]; raw
       distanceM: typeof r.distance_m === "number" ? r.distance_m : null,
       businessCategory: r.category_path || null,
       projectSlugs: PROJECT_LINKS[`v2-${r.id}`],
+      articles: ARTICLE_LINKS[`v2-${r.id}`],
+      editorPick: EDITOR_PICKS[`v2-${r.id}`],
     }));
   return { places, rawCount: rows.length };
 }
@@ -339,7 +348,7 @@ async function fetchCityParks(bbox: Bbox): Promise<Place[]> {
         categoryDepth2: "city_park" as const,
         placeName: r.name || "",
         address: r.addr || "",
-        contact: r.tel || null,
+        contact: phoneOrNull(r.tel),
         coordinates: [Number(r.lng), Number(r.lat)] as [number, number],
         homepage: null,
         homepageDirect: null,
@@ -512,7 +521,7 @@ function registryParks(): Place[] {
     categoryDepth2: "garden" as const,
     placeName: r.name,
     address: r.addr,
-    contact: r.tel ?? null,
+    contact: phoneOrNull(r.tel),
     coordinates: [r.lng, r.lat] as [number, number],
     homepage: r.homepage ?? null,
     // 대장이 홈페이지를 갖고 있으므로 네이버에 다시 물어볼 필요가 없다.
@@ -562,7 +571,7 @@ async function fetchAllParks(): Promise<Place[]> {
           categoryDepth2: sub,
           placeName: it.title || "",
           address: addr,
-          contact: it.tel || null,
+          contact: phoneOrNull(it.tel),
           coordinates: [lng, lat],
           homepage: null,
           homepageDirect: null,
@@ -1005,13 +1014,12 @@ export function kakaoDirLink(name: string, lat: number, lng: number): string {
 // 자체의 조경회사/자재/공원 검색에는 영향을 주지 않도록 조용히 빈 배열로 폴백한다.
 const PROJECTS_API = "https://projects.magazinegreen.co.kr/api/projects";
 
-export async function fetchProjectPins(): Promise<ProjectPin[]> {
+// 좌표 있는 공개작(results)과 지도에 못 찍는 작품(unmapped)을 한 번에 받는다. 핀은 좌표 있는 것만 골라 쓴다.
+export async function fetchProjectWorks(): Promise<ProjectWork[]> {
   try {
     const res = await fetchWithRetry(PROJECTS_API);
     const data = await res.json();
-    const results = data?.results;
-    if (!Array.isArray(results)) return [];
-    return results.filter((p) => typeof p.lat === "number" && typeof p.lng === "number");
+    return [data?.results, data?.unmapped].flatMap((list) => (Array.isArray(list) ? list : []));
   } catch {
     return [];
   }
