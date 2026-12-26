@@ -759,7 +759,7 @@ export default function Page() {
         )}
       </BottomSheet>
 
-      <PlaceDetailSheet place={selectedPlace} region={region} onClose={() => selectPlace(null)} />
+      <PlaceDetailSheet place={selectedPlace} region={region} onClose={() => selectPlace(null)} minTopPx={sheetMinTop} />
     </div>
   );
 }

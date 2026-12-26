@@ -1,8 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion, useDragControls, type PanInfo } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Place, Region } from "@/lib/types";
 import DetailContent from "./DetailContent";
+import { useSheetPull } from "./useSheetPull";
 
 /*
  * [모달이었다가 — 2026-09-09 → 2026-09-19 되돌림]
@@ -21,21 +23,23 @@ import DetailContent from "./DetailContent";
  * 쓰던 조작이 여기서는 안 통했다. 같은 방식(손잡이에서만 드래그 시작)을 그대로 가져온다 —
  * 이러면 DetailContent를 아무리 스크롤해도 시트가 끌려오지 않는다.
  */
+/*
+ * [펼치기·당겨 닫기 — 디자인 진단 12-27 「바텀시트 불편」]
+ * 처음에는 내용 높이만큼(최대 70%) 열린다. 위로 밀면 목록 시트와 같은 윗선(minTopPx)까지 펼쳐지고,
+ * 펼친 뒤에는 내용 스크롤. 내용 맨 위에서 아래로 당기면 처음 높이 → 더 당기거나 튕기면 닫힌다.
+ * 껍데기는 윗선까지의 높이로 깔고 판만 아래로 밀어 둔다 — 껍데기는 터치를 흘려 지도 조작은 그대로.
+ */
 export default function PlaceDetailSheet({
   place,
   region,
   onClose,
+  minTopPx = 0,
 }: {
   place: Place | null;
   region: Region;
   onClose: () => void;
+  minTopPx?: number;
 }) {
-  const dragControls = useDragControls();
-
-  function handleDragEnd(_: unknown, info: PanInfo) {
-    if (info.offset.y > 100 || info.velocity.y > 500) onClose();
-  }
-
   return (
     <AnimatePresence>
       {place && (
@@ -49,42 +53,121 @@ export default function PlaceDetailSheet({
           />
           <motion.div
             key="sheet"
-            data-gm-detail-sheet
-            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col border-t border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.18)]"
+            className="gpu pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)]"
+            style={{ top: minTopPx }}
             initial={{ y: "105%" }}
             animate={{ y: 0 }}
             exit={{ y: "105%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            drag="y"
-            dragListener={false}
-            dragControls={dragControls}
-            dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 1 }} // 아래로는 손가락을 1:1로 따라온다
-            onDragEnd={handleDragEnd}
           >
-            <div className="relative flex-shrink-0" style={{ minHeight: 32 }}>
-              {/* 보이는 막대는 5px 이지만 손가락 닿는 영역은 리스트 시트와 같은 44px 로 넓힌다. */}
-              <div
-                className="flex items-center justify-center"
-                style={{ touchAction: "none", minHeight: 44 }}
-                onPointerDown={(e) => dragControls.start(e)}
-              >
-                <div className="h-[3px] w-8 cursor-grab bg-[var(--line)] active:cursor-grabbing" />
-              </div>
-              <button
-                onClick={onClose}
-                aria-label="닫기"
-                className="absolute right-3 top-0 flex h-11 items-center px-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
-              >
-                닫기
-              </button>
-            </div>
-            <div className="overflow-y-auto px-6 pb-7">
-              <DetailContent place={place} region={region} />
-            </div>
+            <Panel place={place} region={region} onClose={onClose} />
           </motion.div>
         </>
       )}
     </AnimatePresence>
+  );
+}
+
+function Panel({ place, region, onClose }: { place: Place; region: Region; onClose: () => void }) {
+  const shellRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [fullH, setFullH] = useState(0);
+  const [needH, setNeedH] = useState(0); // 손잡이 + 내용 전체 높이
+  const [vh, setVh] = useState(() => (typeof window === "undefined" ? 800 : window.innerHeight));
+  const [expanded, setExpanded] = useState(false);
+  const reduce = useReducedMotion();
+  const off = useMotionValue(10000);
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current;
+    const content = contentRef.current;
+    if (!shell || !content) return;
+    const measure = () => {
+      setFullH(shell.clientHeight);
+      setNeedH((handleRef.current?.offsetHeight ?? 44) + content.scrollHeight);
+      setVh(window.innerHeight);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(shell);
+    ro.observe(content.firstElementChild ?? content);
+    return () => ro.disconnect();
+  }, []);
+
+  // 다른 곳을 고르면 처음 높이로
+  useEffect(() => setExpanded(false), [place.placeId]);
+  // 접히면 내용을 맨 위로(가려진 채 중간부터 보이지 않게)
+  useEffect(() => {
+    if (!expanded && contentRef.current) contentRef.current.scrollTop = 0;
+  }, [expanded]);
+
+  const baseOff = Math.max(fullH - Math.min(needH, vh * 0.7), 0);
+  const openOff = Math.max(fullH - needH, 0); // 내용이 짧으면 더 펼칠 곳이 없다
+  const target = expanded ? openOff : baseOff;
+  const releaseV = useRef(0);
+
+  useEffect(() => {
+    if (!fullH) return;
+    if (off.get() > fullH) return off.set(target); // 처음엔 튀지 않게 바로 놓는다(들어오는 움직임은 껍데기가 맡음)
+    const velocity = releaseV.current;
+    releaseV.current = 0;
+    const c = animate(off, target, reduce ? { type: "tween", duration: 0.15 } : { type: "spring", damping: 32, stiffness: 300, velocity });
+    return () => c.stop();
+  }, [target, fullH, off, reduce]);
+
+  const visibleH = useTransform(off, (v) => Math.max(fullH - v, 0));
+
+  function settle(v: number) {
+    const projected = off.get() + (v / 1000) * 0.998 / (1 - 0.998);
+    // 처음 높이보다 80px 넘게 내려갈 자리면 닫는다(예전 「100px 또는 속도 500」과 비슷한 감)
+    if (projected > baseOff + 80) return onClose();
+    const next = Math.abs(projected - openOff) < Math.abs(projected - baseOff);
+    releaseV.current = v;
+    if (next === expanded) {
+      releaseV.current = 0;
+      animate(off, target, reduce ? { type: "tween", duration: 0.15 } : { type: "spring", damping: 32, stiffness: 300, velocity: v });
+    }
+    setExpanded(next);
+  }
+
+  useSheetPull(shellRef, {
+    y: off,
+    mode: () => (expanded ? "top" : "free"),
+    bounds: () => ({ min: openOff, max: fullH }),
+    onRelease: settle,
+  });
+
+  return (
+    <div ref={shellRef} className="absolute inset-0">
+      <motion.div
+        data-gm-detail-sheet
+        className="pointer-events-auto absolute inset-x-0 top-0 flex flex-col border-t border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.18)]"
+        style={{ y: off, height: visibleH }}
+      >
+        <div ref={handleRef} className="relative flex-shrink-0" style={{ minHeight: 44 }}>
+          {/* 보이는 막대는 3px, 손가락 닿는 영역은 44px. 막대는 종이 위 3.36:1(--line 은 1.28:1). */}
+          <div className="flex cursor-grab items-center justify-center active:cursor-grabbing" style={{ touchAction: "none", minHeight: 44 }}>
+            <div className="h-[3px] w-8 bg-[#7F8881]" />
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="닫기"
+            className="absolute right-3 top-0 flex h-11 items-center px-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
+          >
+            닫기
+          </button>
+        </div>
+        <div
+          ref={contentRef}
+          className={`min-h-0 flex-1 px-6 pb-7 ${expanded ? "overflow-y-auto" : "overflow-hidden"}`}
+          style={{ touchAction: expanded ? "pan-y" : "pan-x" }}
+        >
+          <div>
+            <DetailContent place={place} region={region} />
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }

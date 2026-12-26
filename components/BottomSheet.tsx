@@ -1,8 +1,9 @@
 "use client";
 
-import { animate, motion, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
+import { animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SheetSnap } from "@/lib/types";
+import { useSheetPull } from "./useSheetPull";
 
 // [바텀 시트 물리 엔진]
 // 드래그 종료 시 이동 거리뿐 아니라 손가락 속도(velocity.y)까지 반영해, 짧게 튕기듯 드래그해도
@@ -21,7 +22,8 @@ import type { SheetSnap } from "@/lib/types";
 // y 를 MotionValue 로 두면 드래그 중에도 매 프레임 값이 따라오므로 둘 다 자연스럽게 풀린다.
 
 const SNAP_VH: Record<SheetSnap, number> = { peek: 0.3, half: 0.5, full: 0.9 };
-const SNAP_ORDER: SheetSnap[] = ["peek", "half", "full"];
+// [디자인 진단 12-27] 멈추는 자리는 카드(peek)·목록(full) 두 곳. half 는 타입에만 남고(저장된 옛 값 대비) 쓰지 않는다.
+const SNAP_ORDER: SheetSnap[] = ["peek", "full"];
 
 // minTopPx: 시트가 이보다 위로는 올라가지 않는다. 상단 검색바·필터 칩을 덮지 않게 하려고
 // 화면 쪽에서 그 스택의 아래 끝을 재서 넘겨준다. 못 재면 0 이라 예전과 같이 동작한다.
@@ -52,6 +54,13 @@ export default function BottomSheet({
   floatingActions?: React.ReactNode;
 }) {
   const dragControls = useDragControls();
+  const reduce = useReducedMotion();
+  const spring = (velocity: number) =>
+    reduce ? { type: "tween" as const, duration: 0.15 } : { type: "spring" as const, damping: 32, stiffness: 300, velocity };
+  // 예전 half 값(store 의 preSelectSnap 등)이 들어오면 목록으로 본다.
+  useEffect(() => {
+    if (snap === "half") onSnapChange("full");
+  }, [snap, onSnapChange]);
   const [vh, setVh] = useState(() => (typeof window === "undefined" ? 800 : window.innerHeight));
   const y = useMotionValue(pxFor(snap, vh, minTopPx));
 
@@ -67,8 +76,9 @@ export default function BottomSheet({
   useEffect(() => {
     const velocity = releaseV.current;
     releaseV.current = 0;
-    const controls = animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
+    const controls = animate(y, pxFor(snap, vh, minTopPx), spring(velocity));
     return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [snap, vh, minTopPx, y]);
 
   /*
@@ -84,9 +94,7 @@ export default function BottomSheet({
   // 탭(드래그 없이 눌렀다 뗌)일 때 한 단계 펼치는 동작. 손잡이 클릭과 키보드 Enter/Space가
   // 동일한 규칙을 쓰도록 함수로 뽑아둔다. full 에서는 더 펼칠 곳이 없으니 half 로 접는다.
   function advanceOneStep(from: SheetSnap): SheetSnap {
-    if (from === "full") return "half";
-    const idx = SNAP_ORDER.indexOf(from);
-    return SNAP_ORDER[Math.min(idx + 1, SNAP_ORDER.length - 1)];
+    return from === "full" ? "peek" : "full";
   }
 
   function handleDragEnd(_: unknown, info: PanInfo) {
@@ -102,7 +110,11 @@ export default function BottomSheet({
     // 그래서 peek 에서 full 근처까지 빠르게 길게 끌어도 반응은 "peek 옆 칸인 half"로만 왔다 —
     // 눈으로는 거의 다 열어놨는데 눈앞에서 도로 반 정도만 열리는 것처럼 보였다. 이제는 손을 뗀
     // 실제 위치(currentY)에서 제일 가까운 스냅을 먼저 찾고, 속도는 그 자리에서 ±1칸만 보정한다.
-    const velocity = info.velocity.y;
+    settle(info.velocity.y);
+  }
+
+  // 손잡이 끌기와 몸통 끌기가 같은 규칙으로 멈출 자리를 고른다.
+  function settle(velocity: number) {
     // [12-20 애플 검사 ③] 손 뗀 자리 대신 「튕긴 힘으로 굴러가 멈출 자리」(감속 0.998, 애플 스크롤과 같은 식)에서 가까운 칸을 고른다.
     const currentY = y.get() + (velocity / 1000) * 0.998 / (1 - 0.998);
     let closestIdx = 0;
@@ -120,14 +132,23 @@ export default function BottomSheet({
     // 같은 스냅이면 상태가 안 바뀌어 위 effect 가 안 돈다 — 직접 되돌린다(12-20: 조금 끌고 놓으면 중간에 멈추던 고장).
     if (target === snap) {
       releaseV.current = 0;
-      animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
+      animate(y, pxFor(snap, vh, minTopPx), spring(velocity));
     }
     onSnapChange(target);
   }
 
+  // 몸통 끌기: 카드 칸에서는 세로로 밀면 어디서든, 펼친 목록에서는 목록이 맨 위일 때 아래로 당길 때만.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useSheetPull(bodyRef, {
+    y,
+    mode: () => (snap === "full" ? "top" : "free"),
+    bounds: () => ({ min: pxFor("full", vh, minTopPx), max: pxFor("peek", vh, minTopPx) }),
+    onRelease: settle,
+  });
+
   // [손잡이 키보드 접근성 — 2026-09-09] 화살표로 한 단계씩, Enter/Space 로는 탭과 같은 동작.
   function handleHandleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const idx = SNAP_ORDER.indexOf(snap);
+    const idx = Math.max(SNAP_ORDER.indexOf(snap), 0);
     if (e.key === "ArrowUp") {
       e.preventDefault();
       onSnapChange(SNAP_ORDER[Math.min(idx + 1, SNAP_ORDER.length - 1)]);
@@ -192,9 +213,12 @@ export default function BottomSheet({
           onKeyDown={handleHandleKeyDown}
           aria-label={dragHandleLabel}
         >
-          <div className="h-[3px] w-8 bg-[var(--line)]" />
+          {/* 막대는 종이 위 3.36:1(디자인 진단 12-27: --line 은 1.28:1 로 거의 안 보였다). --line 토큰은 그대로. */}
+          <div className="h-[3px] w-8 bg-[#7F8881]" />
         </div>
-        {children}
+        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col" style={{ touchAction: snap === "full" ? "pan-y" : "pan-x" }}>
+          {children}
+        </div>
       </motion.div>
     </motion.div>
   );
