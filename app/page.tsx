@@ -476,7 +476,7 @@ export default function Page() {
   const clearGroup = activeGroup ? () => setActiveGroup(null) : undefined;
   // 4. 카드 넘기기: 탐색 중엔 지도를 옮기지 않으므로(옮기면 목록이 다시 불려 온다) 화면 가운데에
   //    가까운 곳부터 카드로 세운다 — 첫 카드의 핀이 화면 가장자리에 걸려 잘리지 않게.
-  // 12-26 대표 「핀 깜박」: 지도를 조금만 끌어도 전부 다시 세워 카드 순서가 뒤집혔다. 화면에 남은 곳은 앞 순서 그대로, 새로 들어온 곳만 가운데 가까운 순으로 뒤에 붙인다.
+  // 12-26 대표 「핀 깜박」: 지도를 조금만 끌어도 전부 다시 세워 카드 순서가 뒤집혔다. 화면 안쪽에 남은 곳은 앞 순서 그대로, 새로 들어오거나 가장자리로 밀린 곳만 가운데 가까운 순으로 뒤에 붙인다.
   const cardOrderRef = useRef<string[]>([]);
   const cardPlaces = useMemo(() => {
     if (!isBrowseMode || !viewport) {
@@ -487,8 +487,12 @@ export default function Page() {
     const cy = (s + n) / 2;
     const cx = (w + e) / 2;
     const d = (p: Place) => haversineMeters(cy, cx, p.coordinates[1], p.coordinates[0]);
+    // 화면 가장자리(사방 15%)에 걸린 곳은 순서를 놓아 준다 — 첫 카드의 강조 핀이 끝에 반쯤 잘리지 않게(총괄 검토).
+    const mx = (e - w) * 0.15;
+    const my = (n - s) * 0.15;
+    const inner = (p: Place) => p.coordinates[0] > w + mx && p.coordinates[0] < e - mx && p.coordinates[1] > s + my && p.coordinates[1] < n - my;
     const byId = new Map(places.map((p) => [p.placeId, p]));
-    const kept = cardOrderRef.current.flatMap((id) => byId.get(id) ?? []);
+    const kept = cardOrderRef.current.flatMap((id) => byId.get(id) ?? []).filter(inner);
     const keptIds = new Set(kept.map((p) => p.placeId));
     const out = [...kept, ...places.filter((p) => !keptIds.has(p.placeId)).sort((a, b) => d(a) - d(b))];
     cardOrderRef.current = out.map((p) => p.placeId);

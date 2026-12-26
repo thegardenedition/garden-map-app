@@ -122,7 +122,7 @@ function pinHtml(place: Place, opts: { label: boolean | "left"; selected: boolea
     html:
       `<div class="gm-pn${opts.selected ? " gm-on" : ""}" style="width:${hit}px;height:${hit}px;--r:${d / 2}px">` +
       `<span class="gm-dt${num ? " gm-no" : ""}" style="width:${d}px;height:${d}px">${num}</span>` +
-      (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" && !opts.selected ? " gm-lb-l" : ""}">${esc(shortName(place.placeName))}</span>` : "") +
+      (opts.label || opts.selected ? `<span class="gm-lb${opts.label === "left" ? " gm-lb-l" : ""}">${esc(shortName(place.placeName))}</span>` : "") +
       `<span class="gm-tip"><b>${esc(place.placeName)}</b>${meta ? `<span>${esc(meta)}</span>` : ""}</span>` +
       "</div>",
     hit,
@@ -286,6 +286,18 @@ export default function MapCanvas({
   const markersRef = useRef<Map<string, any>>(new Map());
   const selectedMarkerRef = useRef<any>(null);
   const previewMarkerRef = useRef<any>(null);
+  const previewSideRef = useRef<true | "left">(true);
+  // 지금 카드 핀의 이름표가 지도 오른쪽 끝을 넘으면 왼쪽에 단다 — 끝에 걸린 핀의 이름이 잘리지 않게(디자인 진단 12-26).
+  const previewLabelSide = (place: Place): true | "left" => {
+    const N = window.naver?.maps;
+    const map = mapRef.current;
+    const div = mapDivRef.current;
+    const b = map?.getBounds();
+    if (!N || !map || !div || !b) return true;
+    const proj = map.getProjection();
+    const x = proj.fromCoordToOffset(new N.LatLng(place.coordinates[1], place.coordinates[0])).x - proj.fromCoordToOffset(new N.LatLng(b.getNE().lat(), b.getSW().lng())).x;
+    return x + 22 + labelWidth(shortName(place.placeName), 14) + 24 > div.clientWidth - 8 ? "left" : true;
+  };
   const projectMarkersRef = useRef<any[]>([]);
   const userMarkerRef = useRef<any>(null);
   const accuracyCircleRef = useRef<any>(null);
@@ -475,7 +487,9 @@ export default function MapCanvas({
       const sp = id ? places.find((p) => p.placeId === id) : null;
       if (!sp) continue;
       const o = toW(sp.coordinates[1], sp.coordinates[0]);
-      covers.push({ x0: o.x - 30, x1: o.x + 30 + labelWidth(shortName(sp.placeName), 14) + 24, y0: o.y - 26, y1: o.y + 26 });
+      const lw = labelWidth(shortName(sp.placeName), 14) + 24;
+      const left = id === previewPlaceId && id !== selectedPlaceId && previewLabelSide(sp) === "left";
+      covers.push({ x0: o.x - 30 - (left ? lw : 0), x1: o.x + 30 + (left ? 0 : lw), y0: o.y - 26, y1: o.y + 26 });
     }
     // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
     // 40개를 다 빼면 한 동네에 번호 핀이 겹겹이 쌓여, 목록 첫 화면에 보이는 만큼만 뺀다.
@@ -806,7 +820,8 @@ export default function MapCanvas({
     const place = places.find((p) => p.placeId === previewPlaceId);
     if (!place) return;
     const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
-    const pv = pinHtml(place, { label: true, selected: true, n: numberOf.get(place.placeId) });
+    previewSideRef.current = previewLabelSide(place);
+    const pv = pinHtml(place, { label: previewSideRef.current, selected: true, n: numberOf.get(place.placeId) });
     const h = pv.hit;
     previewMarkerRef.current = new N.Marker({
       map,
@@ -832,6 +847,19 @@ export default function MapCanvas({
     if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 40) return;
     map.panBy(new N.Point(x - mapDiv.clientWidth / 2, y - (topPx + bottomPx + h) / 2));
   }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady, numberOf]);
+
+  // 끌고 난 뒤 이름표 방향만 다시 잰다(지도를 다시 옮기지는 않는다).
+  useEffect(() => {
+    const N = window.naver?.maps;
+    const m = previewMarkerRef.current;
+    const place = previewPlaceId ? places.find((p) => p.placeId === previewPlaceId) : null;
+    if (!N || !m || !place) return;
+    const side = previewLabelSide(place);
+    if (side === previewSideRef.current) return;
+    previewSideRef.current = side;
+    const pv = pinHtml(place, { label: side, selected: true, n: numberOf.get(place.placeId) });
+    m.setIcon({ content: pv.html, anchor: new N.Point(pv.hit / 2, pv.hit / 2) });
+  }, [viewTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>

@@ -33,7 +33,14 @@ export default function PlaceCards({
       onActiveChange?.(id);
     }
   };
+  const prevIdsRef = useRef<string[]>([]);
   useEffect(() => {
+    // 12-26: 순서가 다시 세워져 보던 카드의 자리가 바뀌면(가장자리로 밀려남) 첫 카드로 돌아간다. 브라우저 스냅은 같은 카드를 붙잡고 있어 그 핀이 화면 끝에 남았다.
+    const el = scrollerRef.current;
+    const prev = prevIdsRef.current;
+    const ids = shown.map((p) => p.placeId);
+    if (el && lastRef.current && prev.indexOf(lastRef.current) !== ids.indexOf(lastRef.current)) el.scrollTo({ left: 0 });
+    prevIdsRef.current = ids;
     lastRef.current = null;
     report();
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -54,7 +61,7 @@ export default function PlaceCards({
             )}
             <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
+                <span className="tp-meta flex min-h-[18px] items-baseline gap-2 text-[var(--fg-2)]">
                   {subLabel}
                   {visibleProjectCount(place) > 0 && <span>프로젝트 {visibleProjectCount(place)}</span>}
                   {place.partner && <SponsorTag />}
