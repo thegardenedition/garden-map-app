@@ -9,7 +9,7 @@ import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag, projectLimit } fro
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
 import { useProjectWorks } from "@/lib/queries";
-import { cityDistrict, hasRecord, leadWork, recordSummary, workThumb } from "./record";
+import { cityDistrict, leadWork, recordSummary, workThumb } from "./record";
 import ShareButton from "./ShareButton";
 
 import LeadModal from "./LeadModal";
@@ -300,7 +300,8 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
       {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. 대표 12-24: 맨 아래 → 이름·연락처 바로 아래. */}
       {/* [취재 기록 — 대표 12-26] 편집부가 확인한 것만: 선정 → 작품 사진(한도 projectLimit) → 업체가 나온 기사(전부). 표시·순서는 돈과 무관. */}
-      {hasRecord(place) && (
+      {/* 맨 위 대표 사진으로 작품을 이미 보였으면 남는 것(선정·다른 작품·기사)이 있을 때만 — 빈 제목 방지(총괄 12-27 발견). */}
+      {(place.editorPick || cardProjects.length > 0 || (place.articles?.length ?? 0) > 0) && (
         <section className="mt-8" aria-label="작품 · 기사">
           {/* 대표 12-27: 제목 「작품 · 기사」, 「매거진그린 편집부」 표시 뺌(업체 등재 작품까지 편집부 취재로 읽혀서). */}
           <h4 className="mb-3 text-[14px] font-bold text-[var(--fg)]">작품 · 기사</h4>
