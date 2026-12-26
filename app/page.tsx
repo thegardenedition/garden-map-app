@@ -476,27 +476,36 @@ export default function Page() {
   const clearGroup = activeGroup ? () => setActiveGroup(null) : undefined;
   // 4. 카드 넘기기: 탐색 중엔 지도를 옮기지 않으므로(옮기면 목록이 다시 불려 온다) 화면 가운데에
   //    가까운 곳부터 카드로 세운다 — 첫 카드의 핀이 화면 가장자리에 걸려 잘리지 않게.
+  // 12-26 대표 「핀 깜박」: 지도를 조금만 끌어도 전부 다시 세워 카드 순서가 뒤집혔다. 화면 안쪽에 남은 곳은 앞 순서 그대로, 새로 들어오거나 가장자리로 밀린 곳만 가운데 가까운 순으로 뒤에 붙인다.
+  const cardOrderRef = useRef<string[]>([]);
   const cardPlaces = useMemo(() => {
-    if (!isBrowseMode || !viewport) return places;
+    if (!isBrowseMode || !viewport) {
+      cardOrderRef.current = [];
+      return places;
+    }
     const [w, s, e, n] = viewport.bbox;
     const cy = (s + n) / 2;
     const cx = (w + e) / 2;
     const d = (p: Place) => haversineMeters(cy, cx, p.coordinates[1], p.coordinates[0]);
-    return [...places].sort((a, b) => d(a) - d(b));
+    // 화면 가장자리(사방 15%)에 걸린 곳은 순서를 놓아 준다 — 첫 카드의 강조 핀이 끝에 반쯤 잘리지 않게(총괄 검토).
+    const mx = (e - w) * 0.15;
+    const my = (n - s) * 0.15;
+    const inner = (p: Place) => p.coordinates[0] > w + mx && p.coordinates[0] < e - mx && p.coordinates[1] > s + my && p.coordinates[1] < n - my;
+    const byId = new Map(places.map((p) => [p.placeId, p]));
+    const kept = cardOrderRef.current.flatMap((id) => byId.get(id) ?? []).filter(inner);
+    const keptIds = new Set(kept.map((p) => p.placeId));
+    const out = [...kept, ...places.filter((p) => !keptIds.has(p.placeId)).sort((a, b) => d(a) - d(b))];
+    cardOrderRef.current = out.map((p) => p.placeId);
+    return out;
   }, [places, isBrowseMode, viewport]);
 
-  // 핀 번호 = 카드 번호(No. 01…). 카드가 안 보일 땐 번호도 없다. PlaceCards 의 MAX_CARDS(40)와 맞춘다.
-  // 12-20 점검 3: 상세가 열려 카드가 가려졌을 때는 번호도 거둔다(뜻 없는 「03」이 남지 않게).
-  // PC 는 카드 대신 사이드바 목록이 같은 순서·같은 번호를 단다.
-  const numberedShown = isDesktop ? hasSearched && !isLoading && places.length > 0 : cardsShown;
-  const cardIds = useMemo(() => (numberedShown && !selectedPlaceId ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [numberedShown, selectedPlaceId, cardPlaces]);
+  // 12-26 대표 「핀에 숫자 정신없다」: 핀·카드·목록의 01~10 번호를 뺐다. 지금 카드의 핀만 따로 강조된다(previewPlaceId).
 
   const mapCanvas = (
     <MapCanvas
       places={places}
       selectedPlaceId={selectedPlaceId}
       previewPlaceId={cardsShown ? cardPlaceId : null}
-      numbered={cardIds}
       previewPan={!isBrowseMode}
       onSelectPlace={selectPlace}
       onPrefetchPlace={onPrefetchPlace}
@@ -739,7 +748,7 @@ export default function Page() {
         ) : (
           <>
             {/* 12-20 점검 3: 목록도 카드와 같은 순서·번호(01…) — 지도 핀 번호와 한 뜻 */}
-            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} onClearSearch={exitToBrowse} />
+            <PlaceList places={cardPlaces} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} onClearSearch={exitToBrowse} />
             {/* 12-20 점검 8: 매거진그린으로 나가는 길은 건수 줄이 아니라 목록 맨 아래에. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
             {mounted && (
               <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta flex-shrink-0 px-6 py-3 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">

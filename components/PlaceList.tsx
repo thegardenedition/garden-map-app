@@ -18,7 +18,6 @@ export default function PlaceList({
   filterLabel,
   onClearFilter,
   onClearSearch,
-  numbered = false,
 }: {
   places: Place[];
   onSelect: (place: Place) => void;
@@ -27,7 +26,6 @@ export default function PlaceList({
   filterLabel?: string | null;
   onClearFilter?: () => void;
   onClearSearch?: () => void; // 검색 0건일 때 「검색 지우기」 — 문구만 있고 다음 행동이 없었다(12-24 정밀검토 ③)
-  numbered?: boolean; // 카드·지도 핀과 같은 번호(01…, 앞 40곳)
 }) {
   const parentRef = useRef<HTMLDivElement | null>(null);
   const virtualizer = useVirtualizer({
@@ -90,9 +88,6 @@ export default function PlaceList({
               className="flex h-full min-w-0 flex-1 flex-col items-start justify-center pl-6 pr-3 text-left transition-colors duration-150 active:bg-[#efece4]"
             >
               <div className="mb-1 flex items-center gap-1.5">
-                {numbered && row.index < 40 && (
-                  <span className="tp-num text-[12px] text-[var(--color-accent)]">{String(row.index + 1).padStart(2, "0")}</span>
-                )}
                 <span className="tp-meta inline-flex items-center gap-1 text-[var(--fg-2)]">
                   {icon}
                   {subLabel?.label ?? ""}

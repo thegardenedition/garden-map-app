@@ -26,20 +26,32 @@ export default function PlaceCards({
     const el = scrollerRef.current;
     const card = el?.firstElementChild as HTMLElement | null;
     if (!el || !card || !shown.length) return;
-    const i = Math.min(Math.max(Math.round(el.scrollLeft / (card.offsetWidth + 8)), 0), shown.length - 1); // 8 = gap-2
+    // 카드 간격은 gap-6(24px) — 예전 「+ 8」은 gap-2 시절 값이라 열째 카드쯤부터 지금 카드와 강조 핀이 어긋났다.
+    const step = (card.nextElementSibling as HTMLElement | null)?.offsetLeft != null ? (card.nextElementSibling as HTMLElement).offsetLeft - card.offsetLeft : card.offsetWidth + 24;
+    const i = Math.min(Math.max(Math.round(el.scrollLeft / step), 0), shown.length - 1);
     const id = shown[i].placeId;
     if (id !== lastRef.current) {
       lastRef.current = id;
       onActiveChange?.(id);
     }
   };
+  const prevIdsRef = useRef<string[]>([]);
   useEffect(() => {
+    // 12-26: 순서가 다시 세워져 보던 카드가 뒤로 밀리거나 사라지면 첫 카드로 돌아간다. 브라우저 스냅은 같은 카드를 붙잡고 있어 그 핀이 화면 끝에 남았다.
+    const el = scrollerRef.current;
+    const prev = prevIdsRef.current;
+    const ids = shown.map((p) => p.placeId);
+    // 안쪽에 남은 카드는 서로 순서를 지켜 자리가 앞으로만 당겨진다 — 뒤로 밀렸거나 사라졌을 때만 돌아간다(디자인 진단).
+    const was = lastRef.current ? prev.indexOf(lastRef.current) : -1;
+    const now = lastRef.current ? ids.indexOf(lastRef.current) : -1;
+    if (el && was !== -1 && (now === -1 || now > was)) el.scrollTo({ left: 0 });
+    prevIdsRef.current = ids;
     lastRef.current = null;
     report();
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-3" style={{ scrollPaddingInline: 24 }}>
-      {shown.map((place, i) => {
+      {shown.map((place) => {
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
         const region = place.address.split(" ").slice(0, 2).join(" ");
         const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
@@ -54,8 +66,7 @@ export default function PlaceCards({
             )}
             <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
-                <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
-                  <span className="tp-num text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
+                <span className="tp-meta flex min-h-[18px] items-baseline gap-2 text-[var(--fg-2)]">
                   {subLabel}
                   {visibleProjectCount(place) > 0 && <span>프로젝트 {visibleProjectCount(place)}</span>}
                   {place.partner && <SponsorTag />}
