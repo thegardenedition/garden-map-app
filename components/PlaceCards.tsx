@@ -26,7 +26,9 @@ export default function PlaceCards({
     const el = scrollerRef.current;
     const card = el?.firstElementChild as HTMLElement | null;
     if (!el || !card || !shown.length) return;
-    const i = Math.min(Math.max(Math.round(el.scrollLeft / (card.offsetWidth + 8)), 0), shown.length - 1); // 8 = gap-2
+    // 카드 간격은 gap-6(24px) — 예전 「+ 8」은 gap-2 시절 값이라 열째 카드쯤부터 지금 카드와 강조 핀이 어긋났다.
+    const step = (card.nextElementSibling as HTMLElement | null)?.offsetLeft != null ? (card.nextElementSibling as HTMLElement).offsetLeft - card.offsetLeft : card.offsetWidth + 24;
+    const i = Math.min(Math.max(Math.round(el.scrollLeft / step), 0), shown.length - 1);
     const id = shown[i].placeId;
     if (id !== lastRef.current) {
       lastRef.current = id;
@@ -35,11 +37,14 @@ export default function PlaceCards({
   };
   const prevIdsRef = useRef<string[]>([]);
   useEffect(() => {
-    // 12-26: 순서가 다시 세워져 보던 카드의 자리가 바뀌면(가장자리로 밀려남) 첫 카드로 돌아간다. 브라우저 스냅은 같은 카드를 붙잡고 있어 그 핀이 화면 끝에 남았다.
+    // 12-26: 순서가 다시 세워져 보던 카드가 뒤로 밀리거나 사라지면 첫 카드로 돌아간다. 브라우저 스냅은 같은 카드를 붙잡고 있어 그 핀이 화면 끝에 남았다.
     const el = scrollerRef.current;
     const prev = prevIdsRef.current;
     const ids = shown.map((p) => p.placeId);
-    if (el && lastRef.current && prev.indexOf(lastRef.current) !== ids.indexOf(lastRef.current)) el.scrollTo({ left: 0 });
+    // 안쪽에 남은 카드는 서로 순서를 지켜 자리가 앞으로만 당겨진다 — 뒤로 밀렸거나 사라졌을 때만 돌아간다(디자인 진단).
+    const was = lastRef.current ? prev.indexOf(lastRef.current) : -1;
+    const now = lastRef.current ? ids.indexOf(lastRef.current) : -1;
+    if (el && was !== -1 && (now === -1 || now > was)) el.scrollTo({ left: 0 });
     prevIdsRef.current = ids;
     lastRef.current = null;
     report();
