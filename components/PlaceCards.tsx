@@ -39,7 +39,7 @@ export default function PlaceCards({
   }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-3" style={{ scrollPaddingInline: 24 }}>
-      {shown.map((place, i) => {
+      {shown.map((place) => {
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
         const region = place.address.split(" ").slice(0, 2).join(" ");
         const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
@@ -55,7 +55,6 @@ export default function PlaceCards({
             <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
                 <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
-                  <span className="tp-num text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
                   {subLabel}
                   {visibleProjectCount(place) > 0 && <span>프로젝트 {visibleProjectCount(place)}</span>}
                   {place.partner && <SponsorTag />}
