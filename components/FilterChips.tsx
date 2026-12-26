@@ -206,11 +206,13 @@ export default function FilterChips({
             title="초기화"
             className={
               isPopover
-                ? "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
-                : "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
+                ? "flex h-11 flex-shrink-0 items-center justify-center gap-1 px-2 text-[13px] leading-none text-[var(--fg)]"
+                : "flex h-11 flex-shrink-0 items-center justify-center gap-1 px-2 text-[13px] leading-none text-[var(--fg)]"
             }
           >
-            ↺
+            {/* [12-24 정밀검토 ④] 「↺」만으로는 무슨 단추인지 몰랐다 — 글자를 함께 */}
+            <span aria-hidden="true" className="text-[15px]">↺</span>
+            초기화
           </button>
         )}
       </div>

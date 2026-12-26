@@ -392,7 +392,8 @@ export async function browseByCategory(
 // 받으려면 코드 11종 x 페이지를 훑는 대량 팬아웃이 한 번 필요하다. 이걸 기본 탐색에 섞으면
 // 지도를 켜자마자 수십 번의 요청이 나가므로, "공원/수목원" 칩을 직접 눌렀을 때만 불러온다.
 // 그때는 세션 캐시(fetchAllParks)를 화면 영역으로 거르기만 하면 되므로 이후 비용이 없다.
-export async function browseByBbox(bbox: Bbox, group: GroupId | null, sub: SubId | null): Promise<Place[]> {
+// allPages: ◎로 내 자리에 온 화면은 11km 칸 전체를 묻는다(coarseGridBbox). 칸이 넓어 이름순 500건에서 잘리므로 끝까지 받는다.
+export async function browseByBbox(bbox: Bbox, group: GroupId | null, sub: SubId | null, allPages = false): Promise<Place[]> {
   const [minLng, minLat, maxLng, maxLat] = bbox;
   const inBox = (p: Place) =>
     p.coordinates[0] >= minLng &&
@@ -415,7 +416,11 @@ export async function browseByBbox(bbox: Bbox, group: GroupId | null, sub: SubId
 
   const groups: GroupId[] = group ? [group] : ["company", "material"];
   const [lists, customAll] = await Promise.all([
-    Promise.all(groups.map((g) => fetchBizV2({ bbox, group: g, sub: sub ?? undefined, limit: 500 }))),
+    Promise.all(
+      groups.map((g) =>
+        allPages ? fetchBizV2AllInBbox(bbox, g, sub) : fetchBizV2({ bbox, group: g, sub: sub ?? undefined, limit: 500 })
+      )
+    ),
     fetchCustomPins(bbox),
   ]);
   const custom = filterCustomBySub(
@@ -879,11 +884,19 @@ export function coarseNearbyBbox(lat: number, lng: number, radiusM: number): Bbo
 
 // 칸 안의 행을 쪽 단위로 끝까지 받는다(서버 bbox 조회는 이름순 LIMIT 이라 한 쪽만 받으면 가까운 곳이 잘린다).
 // shortcut: 한 그룹 최대 10,000행까지만, 칸 하나에 그보다 많아지면 상한을 올린다.
-async function fetchBizV2AllInBbox(bbox: Bbox, group: GroupId): Promise<Place[]> {
+// ◎(내 위치로 이동) 뒤 탐색 조회용: 화면 범위를 11km 칸 경계로 넓힌다. 화면 bbox 를 그대로 보내면
+// 내 위치가 수 km 단위로 서버에 드러난다(12-19 결정과 같은 취지, 대표 12-24).
+export function coarseGridBbox([minLng, minLat, maxLng, maxLat]: Bbox): Bbox {
+  const down = (v: number, step: number) => +(Math.floor(v / step) * step).toFixed(4);
+  const up = (v: number, step: number) => +(Math.ceil(v / step) * step).toFixed(4);
+  return [down(minLng, NEARBY_GRID_LNG), down(minLat, NEARBY_GRID_LAT), up(maxLng, NEARBY_GRID_LNG), up(maxLat, NEARBY_GRID_LAT)];
+}
+
+async function fetchBizV2AllInBbox(bbox: Bbox, group: GroupId, sub: SubId | null = null): Promise<Place[]> {
   const PAGE = 1000;
   const out: Place[] = [];
   for (let page = 0; page < 10; page++) {
-    const { places, rawCount } = await fetchBizV2Page({ bbox, group, limit: PAGE, offset: page * PAGE });
+    const { places, rawCount } = await fetchBizV2Page({ bbox, group, sub: sub ?? undefined, limit: PAGE, offset: page * PAGE });
     out.push(...places);
     if (rawCount < PAGE) break;
   }

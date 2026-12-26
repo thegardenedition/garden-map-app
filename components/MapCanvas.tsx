@@ -43,7 +43,7 @@ const KOREA_SW = { lat: 33.05, lng: 125.05 };
 const KOREA_NE = { lat: 38.62, lng: 129.62 };
 
 // 고른 핀을 시트 위 띠 가운데에 놓을 때, 시트를 못 찾으면 쓰는 대비값(화면 높이 비율).
-const SELECTED_PIN_SHEET_VH = 0.3;
+const SELECTED_PIN_SHEET_VH = 0.3; // 시트를 못 잴 때만 쓰는 어림값(실제 높이는 min(30%, 280px))
 
 const TIER_MID_ZOOM = 13;
 const TIER_NEAR_ZOOM = 14; // 12-20: 15→14 — 첫 화면(줌 14)부터 이름이 보이게. 겹치는 이름은 이름표 자리 계산이 숨긴다
@@ -76,7 +76,8 @@ const PIN_CSS = `
 .gm-dt{display:grid;place-items:center;box-sizing:border-box;border-radius:50%;background:${PIN_INK};border:2px solid #F7F5F0;box-shadow:0 1px 2px rgba(15,46,32,.32);color:#F7F5F0;font:700 12px/1 Pretendard,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;transition:transform 120ms ease-out}
 .gm-dt.gm-no{border-radius:3px}
 .gm-on .gm-dt{background:${PIN_PICKED};border-width:2.5px;font-size:14px;box-shadow:0 3px 6px rgba(15,46,32,.35)}
-.gm-lb{position:absolute;left:calc(50% + var(--r) + 5px);top:50%;transform:translateY(-50%);white-space:nowrap;font:600 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};text-shadow:0 0 2px #F7F5F0,0 0 2px #F7F5F0,0 0 3px #F7F5F0,1px 1px 0 #F7F5F0,-1px -1px 0 #F7F5F0,1px -1px 0 #F7F5F0,-1px 1px 0 #F7F5F0;pointer-events:none}
+/* [12-24 디자인 점검 ②] 네이버 바탕 글씨(회색·후광)와 구별되게 우리 업체 이름만 진하게 + 종이색 띠 */
+.gm-lb{position:absolute;left:calc(50% + var(--r) + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;font:700 12px/1.3 Pretendard,sans-serif;letter-spacing:0;color:${PIN_INK};background:rgba(247,245,240,.94);padding:1px 5px;box-shadow:0 0 0 1px rgba(15,46,32,.16);pointer-events:none}
 .gm-on .gm-lb{font:700 14px/1.3 Pretendard,sans-serif;background:${PIN_INK};color:#F7F5F0;padding:5px 12px;border-radius:999px;text-shadow:none}
 .gm-lb.gm-lb-l{left:auto;right:calc(50% + var(--r) + 5px)}
 .gm-sp{position:relative;display:flex;align-items:center;gap:9px;cursor:pointer}
@@ -342,7 +343,7 @@ export default function MapCanvas({
 
   // 데스크톱(마우스): 그냥 스크롤은 페이지 몫이라 지도는 Ctrl+스크롤·확대 단추로만 확대한다.
   useEffect(() => {
-    mapRef.current?.setOptions({ scrollWheel: !(isDesktop && !isTouchCapable()), zoomControl: isDesktop });
+    mapRef.current?.setOptions({ scrollWheel: !(isDesktop && !isTouchCapable()) });
   }, [isDesktop, mapReady]);
 
   // 지도 만들기
@@ -357,16 +358,19 @@ export default function MapCanvas({
       center: new N.LatLng(lastView?.lat ?? SEOUL_METRO.lat, lastView?.lng ?? SEOUL_METRO.lng),
       zoom: lastView?.z ?? toZoom(SEOUL_METRO.level),
       // 국토 밖(북한·중국·일본)이 화면을 채우지 않게: 가장 넓게 봐도 대한민국까지만.
-      maxBounds: new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng)),
-      minZoom: 7,
+      // 12-25: 휴대폰은 7보다 못 넓혀 전국 검색 결과(제주~속초)가 화면 밖에 걸렸다 — 5까지 열고, 위 검색줄·아래 여백만큼 바깥을 조금 허용한다.
+      maxBounds: onDesktop
+        ? new N.LatLngBounds(new N.LatLng(KOREA_SW.lat, KOREA_SW.lng), new N.LatLng(KOREA_NE.lat, KOREA_NE.lng))
+        : new N.LatLngBounds(new N.LatLng(KOREA_SW.lat - 0.75, KOREA_SW.lng - 0.65), new N.LatLng(KOREA_NE.lat + 0.8, KOREA_NE.lng + 0.68)),
+      minZoom: onDesktop ? 7 : 5,
       scaleControl: true,
       logoControl: true,
       // 12-20: 오른쪽 아래는 지도 버튼 3단이 차지한다 — 로고·축척·안내는 왼쪽 아래에 모은다.
       scaleControlOptions: { position: N.Position.BOTTOM_LEFT },
       logoControlOptions: { position: N.Position.BOTTOM_LEFT },
       mapDataControl: false,
-      zoomControl: onDesktop,
-      zoomControlOptions: { position: N.Position.RIGHT_CENTER, style: N.ZoomControlStyle.SMALL }, // 파란 막대 대신 +/− 두 단추
+      // [12-24 디자인 점검 ④] 네이버 +/− 는 오른쪽 가운데, ◎는 오른쪽 아래라 따로 놀았다 — PC는 아래 우리 단추로 한 묶음.
+      zoomControl: false,
       scrollWheel: !(onDesktop && !isTouchCapable()),
     });
     mapRef.current = map;
@@ -480,6 +484,22 @@ export default function MapCanvas({
       ...groupPins(points.filter((p) => !pinned(p)), GROUP_RADIUS_PX[tier]),
       ...points.filter(pinned).map((p) => ({ x: p.x, y: p.y, members: [p.item] })),
     ].filter((g) => !covers.some((c) => g.x > c.x0 && g.x < c.x1 && g.y > c.y0 && g.y < c.y1));
+    // [12-24 디자인 점검 ①] 번호 핀은 묶지 않아서, 같은 건물 두 곳이면 04가 05를 덮었다. 앞 번호 자리를 두고
+    // 뒤 번호를 오른쪽으로 30px씩 비켜 놓는다(네모 26px + 틈). 좌표는 그대로, 그리는 자리만 옮긴다.
+    const shiftX = new Map<PinGroup<Place>, number>();
+    const numbered = groups
+      .filter((g) => g.members.length === 1 && !g.members[0].partner && numberOf.has(g.members[0].placeId))
+      .sort((a, b) => numberOf.get(a.members[0].placeId)! - numberOf.get(b.members[0].placeId)!);
+    const placedNum: { x: number; y: number }[] = [];
+    for (const g of numbered) {
+      let dx = 0;
+      while (dx < 150 && placedNum.some((p) => Math.abs(p.x - (g.x + dx)) < 28 && Math.abs(p.y - g.y) < 28)) dx += 30;
+      if (dx) {
+        shiftX.set(g, dx);
+        g.x += dx;
+      }
+      placedNum.push({ x: g.x, y: g.y });
+    }
     const singles = groups.filter((g) => g.members.length === 1);
     // 광고 핀끼리 겹치면: 앞 순번(목록 번호 → placeId)은 사진+이름, 겹치는 뒤 순번은 작은 사진 원만.
     type Box = { x0: number; x1: number; y0: number; y1: number };
@@ -505,7 +525,7 @@ export default function MapCanvas({
         taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0) || covers.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
       const order = [...singles].filter((s) => !s.members[0].partner).sort((a, b) => (numberOf.has(b.members[0].placeId) ? 1 : 0) - (numberOf.has(a.members[0].placeId) ? 1 : 0));
       for (const s of order) {
-        const w = labelWidth(shortName(s.members[0].placeName), 12) + 6; // 알약 테두리를 걷어 여백만
+        const w = labelWidth(shortName(s.members[0].placeName), 12) + 16; // 띠 안쪽 여백·굵은 글자 몫
         const right = { x0: s.x + 10, x1: s.x + 10 + w, y0: s.y - 11, y1: s.y + 11 };
         const left = { x0: s.x - 10 - w, x1: s.x - 10, y0: s.y - 11, y1: s.y + 11 };
         const self = taken.findIndex((t) => t.x0 === s.x - 8 && t.y0 === s.y - 8);
@@ -569,9 +589,10 @@ export default function MapCanvas({
       const n0 = numberOf.get(place.placeId);
       const n = n0 && n0 <= PINNED_NUMBERS ? n0 : undefined; // 목록 첫 화면(01~10)만 번호, 나머지는 점으로 물러난다
       const pin = pinHtml(place, { label, selected: false, n });
-      want.set(`p:${place.placeId}:${label === "left" ? 2 : label ? 1 : 0}:${n ?? 0}`, {
+      const dx = shiftX.get(g) ?? 0;
+      want.set(`p:${place.placeId}:${label === "left" ? 2 : label ? 1 : 0}:${n ?? 0}:${dx}`, {
         html: pin.html,
-        ax: pin.hit / 2,
+        ax: pin.hit / 2 - dx,
         ay: pin.hit / 2,
         z: n ? 60 - n : 3, // 겹치면 앞 번호가 위
         pos: new N.LatLng(place.coordinates[1], place.coordinates[0]),
@@ -694,7 +715,8 @@ export default function MapCanvas({
     const topEl = document.querySelector<HTMLElement>("[data-gm-map-top]");
     const top = mapDiv && topEl ? Math.max(topEl.getBoundingClientRect().bottom - mapDiv.getBoundingClientRect().top, 0) : 0;
     lastFitAtRef.current = Date.now();
-    map.fitBounds(b, { top: top + 32, right: 80, bottom: 32, left: 40 });
+    // [12-24 정밀검토 ①] 32·40px 여백이면 가장자리 번호 핀(26px)·묶음 원이 필터 줄 밑·화면 끝에 반쯤 걸렸다.
+    map.fitBounds(b, { top: top + 52, right: 88, bottom: 52, left: 56 });
   }, [places]);
 
   // 주소 링크(?lat&lng)로 열기: 지도 준비와 좌표가 모두 갖춰지면 한 번만.
@@ -818,6 +840,26 @@ export default function MapCanvas({
           src={`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${encodeURIComponent(CLIENT_ID)}&submodules=gl&callback=gmNaverReady`}
           strategy="afterInteractive"
         />
+      ) : null}
+      {isDesktop && mapReady ? (
+        // page.tsx 의 ◎(bottom-6 right-6, 48px) 바로 위에 붙인다 — 테두리 1px 겹쳐 한 상자로 보이게.
+        <div className="absolute bottom-[71px] right-6 z-[5] flex flex-col border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)]">
+          {([["확대", 1, "M12 6v12M6 12h12"], ["축소", -1, "M6 12h12"]] as const).map(([label, d, path], i) => (
+            <button
+              key={label}
+              type="button"
+              aria-label={label}
+              title={label}
+              onClick={() => {
+                const map = mapRef.current;
+                if (map) map.setZoom(map.getZoom() + d, !prefersReducedMotion());
+              }}
+              className={`grid h-12 w-[46px] place-items-center ${i ? "border-t border-[var(--line)]" : ""}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d={path} /></svg>
+            </button>
+          ))}
+        </div>
       ) : null}
       {/* isolate: 네이버 로고·안내 줄(z-index 100)이 광고 안내창 같은 우리 창 위로 올라오지 않게 지도 안에 가둔다 */}
       <div ref={mapDivRef} className="absolute inset-0 isolate h-full w-full" style={{ touchAction: "none", background: "#eef1ee" }} />

@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import MapCanvas from "@/components/MapCanvas";
 import TopBar from "@/components/TopBar";
 import FilterChips from "@/components/FilterChips";
+import InstallHint from "@/components/InstallHint";
 import BottomSheet from "@/components/BottomSheet";
 import PlaceList from "@/components/PlaceList";
 import PlaceCards from "@/components/PlaceCards";
@@ -141,6 +142,8 @@ export default function Page() {
   const [submittedTerm, setSubmittedTerm] = useState("");
   const [nearbyCoords, setNearbyCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locateCoords, setLocateCoords] = useState<{ lat: number; lng: number } | null>(null);
+  // 12-26: 한 번이라도 내 위치를 쓴 뒤엔 탐색 조회를 계속 11km 칸으로만 — 「내 주변」을 나오거나 초기화해도 지도가 아직 내 자리라 화면 범위가 곧 위치다(총괄 검토).
+  const [gpsUsed, setGpsUsed] = useState(false);
   const [movedCoords, setMovedCoords] = useState<{ lat: number; lng: number } | null>(null);
   // [지도에서 보기 딥링크] project.magazinegreen.co.kr 상세 페이지의 "지도에서 보기"가
   // ?lat=..&lng=.. 로 이 앱을 연다. useSearchParams()는 Next.js가 정적 렌더링 시 이
@@ -156,7 +159,17 @@ export default function Page() {
     const lng = parseFloat(params.get("lng") ?? "");
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
       setUrlFocusCoords({ lat, lng });
+      return;
     }
+    // 이미 위치를 허용한 사람만 바로 「내 주변」으로 연다(대표 12-24). 묻기·거부 상태면 허용 창을 띄우지 않는다.
+    // 서버로는 handleNearby 경로대로 11km 칸(coarseNearbyBbox)만 간다.
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((st) => {
+        if (st.state === "granted") handleNearby(true);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const [locating, setLocating] = useState(false);
@@ -229,7 +242,7 @@ export default function Page() {
   const bizQuery = useBizSearch(region, submittedTerm);
   const parkQuery = useParkSearch(submittedTerm);
   const nearbyQuery = useNearbySearch(nearbyCoords, activeGroup);
-  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode);
+  const browseQuery = useBrowseSearch(region, activeGroup, activeSub, viewport, isBrowseMode, gpsUsed);
   const projectPinsQuery = useProjectPins();
 
   const rawPlaces = useMemo(() => {
@@ -320,6 +333,7 @@ export default function Page() {
   // 사이클에 일어남). overrideTerm을 받아 그 값을 우선하면 이 경쟁을 피할 수 있다.
   function runSearch(overrideTerm?: string) {
     const term = (overrideTerm ?? searchTerm).trim();
+    userActedRef.current = true;
     setNearbyCoords(null);
     setLocateCoords(null);
     setMovedCoords(null);
@@ -329,7 +343,13 @@ export default function Page() {
     if (term) addRecentSearch(term);
   }
 
-  function handleNearby() {
+  // 자동 시작 위치를 기다리는 동안 사람이 검색·◎를 먼저 했으면 결과를 덮지 않는다.
+  const userActedRef = useRef(false);
+
+  // silent: 지도를 열 때 자동으로 부른 경우. 버튼 클릭 이벤트가 들어와도 true 로 읽히지 않게 === true 로만 본다.
+  function handleNearby(silent?: unknown) {
+    const auto = silent === true;
+    if (!auto) userActedRef.current = true;
     if (!navigator.geolocation) {
       alert("위치 확인이 지원되지 않는 브라우저입니다.");
       return;
@@ -338,9 +358,11 @@ export default function Page() {
     getPositionWithFallback(
       (pos) => {
         setLocating(false);
+        if (auto && userActedRef.current) return;
         setSubmittedTerm("");
         setLocateCoords(null);
         setMovedCoords(null);
+        setGpsUsed(true);
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setNearbyCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
@@ -348,18 +370,20 @@ export default function Page() {
       },
       (err) => {
         setLocating(false);
-        alert(geoErrorMessage(err));
+        if (!auto) alert(geoErrorMessage(err));
       }
     );
   }
 
   function handleLocateOnly() {
     if (!navigator.geolocation) return;
+    userActedRef.current = true;
     // 예전엔 찾는 동안(최대 10초) 버튼에 아무 변화가 없어 눌린 건지조차 알 수 없었다.
     setLocating(true);
     getPositionWithFallback(
       (pos) => {
         setLocating(false);
+        setGpsUsed(true);
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setLocateCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
@@ -555,7 +579,7 @@ export default function Page() {
   return (
     <div className="relative mx-auto h-[100dvh] w-full overflow-hidden bg-[var(--color-paper)]">
       {/* 12-20: 지도 아래 끝을 목록 시트 peek(30%) 위에 맞춘다. isolate 로 네이버 로고·축척(z100)이 시트·카드 위로 새어 나오지 않게 가둔다. */}
-      <div className="absolute inset-x-0 top-0 bottom-[30dvh] isolate">{mapCanvas}</div>
+      <div className="absolute inset-x-0 top-0 bottom-[min(30dvh,280px)] isolate">{mapCanvas}</div>
 
       {/* [빈 곳으로는 지도를 만질 수 있어야 한다]
           이 상자는 배지·검색바·칩을 세로로 쌓는 껍데기인데, 눈에는 안 보여도 x 12~381,
@@ -605,6 +629,9 @@ export default function Page() {
             {/* 12-20 점검 5: 검색하면 탭이 「필터 ▾」로 바뀌던 것 — 같은 기능이 두 모양이라 탭 하나로 둔다. */}
             <div className="pointer-events-auto">
               <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
+            </div>
+            <div className="pointer-events-auto">
+              <InstallHint />
             </div>
           </motion.div>
           )}
@@ -664,9 +691,9 @@ export default function Page() {
               onClick={() => setMapUiHidden((v) => !v)}
               aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
               title={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
-              className="grid h-11 w-11 place-items-center text-[16px] leading-none"
+              className="grid h-11 w-11 place-items-center"
             >
-              {mapUiHidden ? "⌄" : "⌃"}
+              <InfoIcon name={mapUiHidden ? "collapse" : "expand"} size={18} />
             </button>
             <button
               onClick={handleNearby}
@@ -712,7 +739,7 @@ export default function Page() {
         ) : (
           <>
             {/* 12-20 점검 3: 목록도 카드와 같은 순서·번호(01…) — 지도 핀 번호와 한 뜻 */}
-            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} />
+            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} onClearSearch={exitToBrowse} />
             {/* 12-20 점검 8: 매거진그린으로 나가는 길은 건수 줄이 아니라 목록 맨 아래에. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
             {mounted && (
               <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta flex-shrink-0 px-6 py-3 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
