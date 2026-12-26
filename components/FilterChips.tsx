@@ -3,14 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { GROUP_LABEL, SUB_DEFS, type GroupId } from "@/lib/types";
-import { CategoryIcon, GROUP_COLOR } from "@/lib/icons";
 import { useGardenMapStore } from "@/lib/store";
 
 const GROUP_ORDER: GroupId[] = ["company", "material", "park"];
 
 /*
  * [필터 바를 다시 짠 이유]
- *  1. 세부 카테고리 칩이 모바일에서 보이지 않았다. 배경이 bg-white/10 이라 딥블루(#06107D) 바
+ *  1. 세부 카테고리 칩이 모바일에서 보이지 않았다. 배경이 bg-white/10 이라 딥블루(#123524) 바
  *     위에서는 사실상 투명이었다. 알파값을 올리는 대신, 세부 칩은 한 단계 밝은 패널 안에 넣고
  *     칩 자체는 불투명한 딥블루로 칠했다 — 배경이 무엇이든 대비가 보장된다.
  *  2. flex-wrap 때문에 칩이 2~3줄로 접혀서 필터를 누를 때마다 바 높이가 변하고 지도가 들썩였다.
@@ -31,33 +30,36 @@ const CHIP_HIGHLIGHT_TRANSITION = { type: "spring" as const, damping: 26, stiffn
 function GroupChip({
   group,
   active,
+  tab,
   onClick,
   children,
 }: {
   group?: GroupId;
   active: boolean;
+  tab?: boolean;
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  void tab; void group; // 휴대폰·PC 모두 글자 탭 하나로 통일(12-20) — 예전 흰 칩 모양은 걷어냄
   return (
-    <button
-      onClick={onClick}
-      aria-pressed={active}
-      className="tp-caption relative flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
-    >
-      {active && (
-        <motion.div
-          layoutId="groupChipHighlight"
-          className="absolute inset-0 rounded-full bg-[var(--color-neon-yellow)]"
-          transition={CHIP_HIGHLIGHT_TRANSITION}
-        />
-      )}
-      <span className="relative z-10 flex items-center gap-1.5">
-        {group && <CategoryIcon group={group} size={14} color={GROUP_COLOR[group]} />}
+      <button
+        onClick={onClick}
+        aria-pressed={active}
+        className={`relative flex h-11 flex-shrink-0 items-center whitespace-nowrap px-3 text-[14px] transition-colors duration-200 ${
+          active ? "font-semibold text-[var(--fg)]" : "text-[var(--fg-2)]"
+        }`}
+      >
+        {/* [C안 12-20] 가이드북 목차처럼 글자 탭. 고른 탭만 짙게 + 가는 먹줄. 분류 색 아이콘은 뺐다(장식). */}
         {children}
-      </span>
-    </button>
-  );
+        {active && (
+          <motion.div
+            layoutId="groupTabUnderline"
+            className="absolute inset-x-3 bottom-1.5 h-px bg-[var(--fg)]"
+            transition={CHIP_HIGHLIGHT_TRANSITION}
+          />
+        )}
+      </button>
+    );
 }
 
 function SubChip({
@@ -73,30 +75,24 @@ function SubChip({
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  void group; void sub; // 아이콘을 뺀 뒤로 쓰지 않음(호출부 그대로 두려고 받기만 한다)
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={[
-        "relative flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--color-deep-blue)] px-2.5 py-1.5 text-[11.5px] font-semibold",
-        active ? "" : "ring-1 ring-inset ring-white/25",
-      ].join(" ")}
+      className={`relative flex h-10 flex-shrink-0 items-center whitespace-nowrap px-2.5 text-[14px] transition-colors duration-200 ${
+        active ? "font-semibold text-[var(--fg)]" : "text-[var(--fg-2)]"
+      }`}
     >
+      {/* 12-20 대분류 탭과 같은 말투: 고른 것만 짙게 + 가는 먹줄. 아이콘·채운 칸은 뺐다(가이드북 목차처럼 글자 강약만) */}
+      {children}
       {active && (
         <motion.div
           layoutId="subChipHighlight"
-          className="absolute inset-0 rounded-full bg-[var(--color-neon-yellow)]"
+          className="absolute inset-x-2.5 bottom-1.5 h-px bg-[var(--fg)]"
           transition={CHIP_HIGHLIGHT_TRANSITION}
         />
       )}
-      <span
-        className={`relative z-10 flex items-center gap-1 transition-colors duration-200 ${
-          active ? "text-[var(--color-deep-blue)]" : "text-white"
-        }`}
-      >
-        {sub && <CategoryIcon group={group} sub={sub} size={13} color={active ? GROUP_COLOR[group] : undefined} />}
-        {children}
-      </span>
     </button>
   );
 }
@@ -185,18 +181,18 @@ export default function FilterChips({
 
   return (
     <div ref={rootRef} className={isPopover ? "relative flex flex-col gap-2" : "flex flex-col gap-2"}>
-      <div className="flex items-center gap-2">
+      <div className={isPopover ? "flex items-center border-b border-[var(--line)] bg-[var(--color-paper)] pl-3 pr-2" : "-mx-3 flex items-center"}>
         {/* 칩이 화면보다 넓어 잘릴 때, 잘린 자리가 고장난 것처럼 보이지 않도록 오른쪽 끝을
             흐리게 지운다 — 더 있으니 밀어보라는 신호. */}
         <div
-          className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto"
+          className={`no-scrollbar flex min-w-0 flex-1 overflow-x-auto ${isPopover ? "" : "gap-2"}`}
           style={{ maskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)", WebkitMaskImage: "linear-gradient(to right, #000 calc(100% - 22px), transparent)" }}
         >
-          <GroupChip active={!activeGroup} onClick={() => setActiveGroup(null)}>
+          <GroupChip tab active={!activeGroup} onClick={() => setActiveGroup(null)}>
             전체
           </GroupChip>
           {GROUP_ORDER.map((g) => (
-            <GroupChip key={g} group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
+            <GroupChip key={g} tab group={g} active={activeGroup === g} onClick={() => handleGroupClick(g)}>
               {GROUP_LABEL[g]}
             </GroupChip>
           ))}
@@ -208,7 +204,11 @@ export default function FilterChips({
             onClick={onReset}
             aria-label="검색 조건 초기화"
             title="초기화"
-            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--color-neon-yellow)]/70 text-[15px] leading-none text-[var(--color-neon-yellow)]"
+            className={
+              isPopover
+                ? "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
+                : "flex h-11 w-11 flex-shrink-0 items-center justify-center text-[16px] leading-none text-[var(--fg)]"
+            }
           >
             ↺
           </button>
@@ -224,7 +224,7 @@ export default function FilterChips({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -6, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="no-scrollbar absolute left-0 right-0 top-full z-[var(--z-mobile-topstack)] mt-2 flex gap-1.5 overflow-x-auto rounded-2xl bg-[var(--color-secondary-blur)] p-1.5 shadow-[0_12px_28px_-8px_rgba(0,0,0,0.25)]"
+              className="no-scrollbar absolute inset-x-0 top-full z-[var(--z-mobile-topstack)] flex overflow-x-auto border-b border-[var(--line)] bg-[var(--color-paper)] pl-1.5 pr-3 shadow-[0_6px_12px_-8px_rgba(15,46,32,0.25)]"
             >
               {subChips}
             </motion.div>
@@ -232,7 +232,7 @@ export default function FilterChips({
         </AnimatePresence>
       ) : (
         activeGroup && (
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-[var(--color-secondary-blur)] p-1.5">
+          <div className="no-scrollbar -mx-3 flex overflow-x-auto border-b border-[var(--line)] px-0.5">
             {subChips}
           </div>
         )

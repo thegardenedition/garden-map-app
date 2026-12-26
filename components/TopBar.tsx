@@ -5,15 +5,24 @@ import { REGION_LIST } from "@/lib/types";
 import { useGardenMapStore } from "@/lib/store";
 import { getCategorySuggestions } from "@/lib/searchSuggestions";
 import SearchSuggestDropdown from "./SearchSuggestDropdown";
+import { InfoIcon } from "@/lib/icons";
 
 export default function TopBar({
   onSubmit,
   onSuggestOpenChange,
+  onOpenList,
+  listOpen = false,
+  clearLabel,
+  onClear,
 }: {
   onSubmit: (overrideTerm?: string) => void;
   // [z-index] 이 드롭다운은 topstack 컨테이너(app/page.tsx) 안에 있어서, 바텀시트보다
   // 위에 그려지려면 그 컨테이너 자체의 z-index를 올려야 한다 — 열림/닫힘을 부모에 알린다.
   onSuggestOpenChange?: (open: boolean) => void;
+  onOpenList?: () => void;
+  listOpen?: boolean; // 목록이 펼쳐져 있으면 단추가 「지도」로 바뀐다(돌아갈 길)
+  clearLabel?: string; // 검색·내 주변 중일 때만 — 검색창 안 ✕
+  onClear?: () => void;
 }) {
   const region = useGardenMapStore((s) => s.region);
   const setRegion = useGardenMapStore((s) => s.setRegion);
@@ -34,19 +43,14 @@ export default function TopBar({
   }
 
   return (
-    <div className="relative flex items-center gap-1.5 rounded-2xl bg-white p-2 shadow-[0_4px_18px_rgba(0,0,0,0.25)]">
-      <select
-        value={region}
-        onChange={(e) => setRegion(e.target.value as typeof region)}
-        className="min-h-[44px] flex-shrink-0 rounded-xl bg-[var(--color-secondary-blur)]/10 px-3 text-[13px] font-bold text-[var(--color-deep-blue)] outline-none"
-        style={{ maxWidth: 78 }}
+    <div className="relative flex h-14 items-center gap-0.5 border-b border-[var(--line)] bg-[var(--color-paper)] pl-3 pr-4">
+      <button
+        onClick={() => onSubmit()}
+        aria-label="검색"
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center text-[#111111]"
       >
-        {REGION_LIST.map((r) => (
-          <option key={r} value={r}>
-            {r}
-          </option>
-        ))}
-      </select>
+        <InfoIcon name="search" size={20} />
+      </button>
       <input
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
@@ -58,16 +62,37 @@ export default function TopBar({
             onSubmit();
           }
         }}
-        placeholder="예: 조경, 잔디, 수목원..."
-        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[var(--color-deep-blue)] outline-none placeholder:text-[#B4B8D6]"
+        placeholder="조경, 잔디, 수목원 검색"
+        className="tp-body min-h-[44px] min-w-0 flex-1 bg-transparent text-[var(--fg)] outline-none placeholder:text-[var(--fg-2)]"
       />
-      <button
-        onClick={() => onSubmit()}
-        aria-label="검색"
-        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--color-deep-blue)] text-lg text-[var(--color-neon-yellow)]"
+      {clearLabel && onClear && (
+        <button onClick={onClear} aria-label={clearLabel} className="flex h-11 flex-shrink-0 items-center gap-1 px-2 text-[12px] text-[var(--fg-2)]">
+          {clearLabel === "내 주변 끄기" ? "내 주변" : null}
+          <span aria-hidden className="text-[16px] leading-none">✕</span>
+        </button>
+      )}
+      <select
+        value={region}
+        onChange={(e) => setRegion(e.target.value as typeof region)}
+        aria-label="지역"
+        className="min-h-[44px] flex-shrink-0 bg-transparent px-1 text-[14px] text-[var(--fg)] outline-none"
+        style={{ maxWidth: 72 }}
       >
-        ⌕
-      </button>
+        {REGION_LIST.map((r) => (
+          <option key={r} value={r}>
+            {r}
+          </option>
+        ))}
+      </select>
+      {onOpenList && (
+        <button
+          onClick={onOpenList}
+          className="flex min-h-[44px] flex-shrink-0 items-center gap-1 px-2 text-[14px] font-semibold text-[var(--fg)]"
+        >
+          <InfoIcon name={listOpen ? "pin" : "list"} size={16} />
+          {listOpen ? "지도" : "목록"}
+        </button>
+      )}
       {suggestOpen && (
         <SearchSuggestDropdown
           categories={getCategorySuggestions(searchTerm)}

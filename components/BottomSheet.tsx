@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useDragControls, useMotionValue, useTransform, type PanInfo } from "framer-motion";
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SheetSnap } from "@/lib/types";
 
 // [바텀 시트 물리 엔진]
@@ -58,8 +58,12 @@ export default function BottomSheet({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // [12-20 애플 검사 ③] 손을 뗀 순간의 속도를 스프링에 넘겨 멈칫 없이 이어지게 한다(한 번 쓰고 비움).
+  const releaseV = useRef(0);
   useEffect(() => {
-    const controls = animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300 });
+    const velocity = releaseV.current;
+    releaseV.current = 0;
+    const controls = animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
     return () => controls.stop();
   }, [snap, vh, minTopPx, y]);
 
@@ -94,7 +98,9 @@ export default function BottomSheet({
     // 그래서 peek 에서 full 근처까지 빠르게 길게 끌어도 반응은 "peek 옆 칸인 half"로만 왔다 —
     // 눈으로는 거의 다 열어놨는데 눈앞에서 도로 반 정도만 열리는 것처럼 보였다. 이제는 손을 뗀
     // 실제 위치(currentY)에서 제일 가까운 스냅을 먼저 찾고, 속도는 그 자리에서 ±1칸만 보정한다.
-    const currentY = y.get();
+    const velocity = info.velocity.y;
+    // [12-20 애플 검사 ③] 손 뗀 자리 대신 「튕긴 힘으로 굴러가 멈출 자리」(감속 0.998, 애플 스크롤과 같은 식)에서 가까운 칸을 고른다.
+    const currentY = y.get() + (velocity / 1000) * 0.998 / (1 - 0.998);
     let closestIdx = 0;
     let minDist = Infinity;
     SNAP_ORDER.forEach((s, i) => {
@@ -105,11 +111,14 @@ export default function BottomSheet({
       }
     });
 
-    const velocity = info.velocity.y;
-    if (velocity > 500) closestIdx = Math.max(closestIdx - 1, 0);
-    else if (velocity < -500) closestIdx = Math.min(closestIdx + 1, SNAP_ORDER.length - 1);
-
-    onSnapChange(SNAP_ORDER[closestIdx]);
+    releaseV.current = velocity;
+    const target = SNAP_ORDER[closestIdx];
+    // 같은 스냅이면 상태가 안 바뀌어 위 effect 가 안 돈다 — 직접 되돌린다(12-20: 조금 끌고 놓으면 중간에 멈추던 고장).
+    if (target === snap) {
+      releaseV.current = 0;
+      animate(y, pxFor(snap, vh, minTopPx), { type: "spring", damping: 32, stiffness: 300, velocity });
+    }
+    onSnapChange(target);
   }
 
   // [손잡이 키보드 접근성 — 2026-09-09] 화살표로 한 단계씩, Enter/Space 로는 탭과 같은 동작.
@@ -133,13 +142,14 @@ export default function BottomSheet({
    * "바텀 시트"라는 인상이 계속 남아 어중간해 보인다. 그 상태에서만 각지게 바꿔서 하나의
    * 독립된 화면(페이지)처럼 보이게 한다. peek/half 로 돌아가면 다시 둥글어진다.
    */
-  const sheetRadius = snap === "full" ? "rounded-t-none" : "rounded-t-[20px]";
+  const sheetRadius = ""; // [C안 12-20] 각진 종이 시트 — 둥글림 없음
 
   return (
     <motion.div
       // overflow-hidden 을 여기에 두지 않는다. floatingActions 는 시트 위쪽(bottom:100%)에
       // 놓이므로 여기서 자르면 통째로 사라진다. 둥근 모서리 클리핑은 아래 내용 상자가 맡는다.
-      className={`gpu absolute inset-x-0 bottom-0 z-[var(--z-bottom-sheet)] flex flex-col ${sheetRadius} bg-white shadow-[0_-16px_40px_-8px_rgba(0,0,0,0.10)] transition-[border-radius] duration-300`}
+      data-gm-sheet
+      className={`gpu absolute inset-x-0 bottom-0 z-[var(--z-bottom-sheet)] flex flex-col ${sheetRadius} border-t border-[var(--fg)] bg-[var(--color-paper)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.12)] transition-[border-radius] duration-300`}
       style={{ height: "100dvh", y }}
       drag="y"
       dragListener={false}
@@ -148,10 +158,10 @@ export default function BottomSheet({
       dragElastic={0.15}
       onDragEnd={handleDragEnd}
     >
-      {floatingActions && (
+      {floatingActions && snap !== "full" && (
         // 버튼 사이 간격으로는 지도를 만질 수 있게 한다(상단 스택과 같은 이유).
         // 껍데기만 터치를 흘려보내고, 버튼 각각이 pointer-events-auto 를 갖는다.
-        <div className="pointer-events-none absolute bottom-full right-3.5 mb-[18px] flex flex-col gap-2.5">
+        <div className="pointer-events-none absolute bottom-full right-3 mb-3 flex flex-col gap-2.5">
           {floatingActions}
         </div>
       )}
@@ -178,7 +188,7 @@ export default function BottomSheet({
           onKeyDown={handleHandleKeyDown}
           aria-label={dragHandleLabel}
         >
-          <div className="h-[5px] w-9 rounded-full bg-[#DADDEF]" />
+          <div className="h-[3px] w-8 bg-[var(--line)]" />
         </div>
         {children}
       </motion.div>

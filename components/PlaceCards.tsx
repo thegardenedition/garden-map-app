@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Place } from "@/lib/types";
+import { SUB_DEFS, formatDistance } from "@/lib/types";
+import { kakaoDirLink } from "@/lib/api";
+import { SponsorTag, visibleProjectCount } from "@/lib/icons";
+
+// shortcut: 카드는 앞에서부터 40장만 그린다(가로 넘기기라 그 뒤는 거의 안 본다). 전부 봐야 하면 「목록」.
+const MAX_CARDS = 40;
+
+// 시제품 v7.3 아래 카드 — 모바일 목록 시트가 가장 낮을(peek) 때 세로 목록 대신 옆으로 넘겨 본다.
+export default function PlaceCards({
+  places,
+  onSelect,
+  onActiveChange,
+}: {
+  places: Place[];
+  onSelect: (place: Place) => void;
+  onActiveChange?: (placeId: string) => void; // 넘길 때마다 지금 카드의 곳 — 지도 핀을 띄운다
+}) {
+  const shown = places.slice(0, MAX_CARDS);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const lastRef = useRef<string | null>(null);
+  const report = () => {
+    const el = scrollerRef.current;
+    const card = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card || !shown.length) return;
+    const i = Math.min(Math.max(Math.round(el.scrollLeft / (card.offsetWidth + 8)), 0), shown.length - 1); // 8 = gap-2
+    const id = shown[i].placeId;
+    if (id !== lastRef.current) {
+      lastRef.current = id;
+      onActiveChange?.(id);
+    }
+  };
+  useEffect(() => {
+    lastRef.current = null;
+    report();
+  }, [places]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div ref={scrollerRef} onScroll={report} className="no-scrollbar flex flex-1 snap-x snap-mandatory gap-6 overflow-x-auto px-6 pb-3" style={{ scrollPaddingInline: 24 }}>
+      {shown.map((place, i) => {
+        const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
+        const region = place.address.split(" ").slice(0, 2).join(" ");
+        const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
+        return (
+          <article
+            key={place.placeId}
+            className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start md:w-[calc(50%-36px)] border-t border-[var(--fg)] bg-[var(--color-paper)]"
+          >
+            {place.photoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={place.photoUrl} alt="" loading="lazy" className="w-[96px] flex-shrink-0 object-cover" />
+            )}
+            <div className="flex min-w-0 flex-1 flex-col pb-1 pr-2 pt-3">
+              <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
+                <span className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
+                  <span className="tp-num text-[var(--color-accent)]">No. {String(i + 1).padStart(2, "0")}</span>
+                  {subLabel}
+                  {visibleProjectCount(place) > 0 && <span>프로젝트 {visibleProjectCount(place)}</span>}
+                  {place.partner && <SponsorTag />}
+                </span>
+                <span className="tp-name mt-2 block truncate text-[22px] tracking-[-0.02em] text-[var(--fg)]">
+                  {place.placeName}
+                </span>
+                <span className="mt-1 block truncate text-[14px] text-[var(--fg-2)]">
+                  {region}
+                  {place.distanceM != null && ` · ${formatDistance(place.distanceM)}`}
+                </span>
+              </button>
+              <div className="mt-4 flex items-center gap-5">
+                {tel && (
+                  <a
+                    href={`tel:${tel}`}
+                    className="flex h-11 items-center justify-center bg-[var(--fg)] px-5 text-[14px] font-semibold text-[var(--color-paper)]"
+                  >
+                    전화
+                  </a>
+                )}
+                <a
+                  href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={
+                    tel
+                      ? "flex h-11 items-center text-[14px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
+                      : "flex h-11 items-center justify-center bg-[var(--fg)] px-5 text-[14px] font-semibold text-[var(--color-paper)]"
+                  }
+                >
+                  길찾기
+                </a>
+              </div>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}

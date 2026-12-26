@@ -3,9 +3,22 @@ import { MotionConfig } from "framer-motion";
 import QueryProvider from "@/components/QueryProvider";
 import "./globals.css";
 
+// 12-20 공유 미리보기(카톡·문자): 힉스필드 나노바나나 2.1 로 만든 디딤돌·지피식물 클로즈업 사진 + 프리텐다드 글자(사진에 글자를 넣지 않고 따로 얹었다).
+// 주의: magazinegreen.co.kr/garden-map 으로 공유하면 Webflow 페이지 설정의 OG 이미지가 뜬다 — 이 설정은 vercel 주소로 공유할 때만.
+const DESCRIPTION = "조경회사·조경수/자재·공원/수목원을 지역과 검색어로 한 번에 찾는 지도";
 export const metadata: Metadata = {
+  metadataBase: new URL("https://garden-map-app.vercel.app"),
   title: "정원·조경 지도 | GARDEN MAP",
-  description: "지역과 검색어로 조경회사·조경수/자재·공원/수목원을 한번에 찾는 지도",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    locale: "ko_KR",
+    siteName: "매거진그린",
+    title: "정원·조경 지도",
+    description: DESCRIPTION,
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "정원·조경 지도 — 디딤돌과 이끼, 지피식물 사진" }],
+  },
+  twitter: { card: "summary_large_image", title: "정원·조경 지도", description: DESCRIPTION, images: ["/og.jpg"] },
 };
 
 // [모바일 퍼스트] 확대/축소를 막아 네이티브 앱처럼 느껴지도록, notch 안전영역까지 고려
@@ -15,7 +28,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#06107D",
+  themeColor: "#F7F5F0",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

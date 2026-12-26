@@ -62,6 +62,23 @@ export interface Place {
   parkArea?: number | null; // 공원면적(㎡)
   parkFacilities?: string[]; // 보유시설(운동/유희/편익/교양/기타) 중 값이 있는 것만
   institution?: string | null; // 관리기관명
+  // [파트너·프로젝트 연동 — 2026-12-20] 셋 다 값이 없으면 일반 업체다. 03-15(파트너 판매 개시) 전엔 값이 오지 않는다.
+  // partner: 유료 등급만. placeId 키의 별도 등급 테이블에서 온다(03-15 판매 개시 전엔 값이 오지 않는다).
+  // "ad"(파트너 AD)·"premium"(프리미엄)은 둘 다 광고 표기 대상이다.
+  partner?: "ad" | "premium";
+  // 아카이브 크레딧에 사람이 placeId를 직접 적은 매칭 표에서만 온다. 업체 이름 글자 맞춤으로 채우지 않는다.
+  projectCount?: number;
+  projectSlugs?: string[];
+}
+
+// [같은 운영사 표기 — 총괄 규칙집 3절, 2026-12-20] 채널그린은 매거진그린과 같은 사업자라, 지도에 나올 때 링크·카드·버튼 옆에
+// 「같은 운영사 서비스」를 붙이고 정렬에서 유리하게 두지 않는다. 표식은 데이터에 넣지 않고 여기서 한 번만 판정한다.
+// shortcut: 대장 번호(v2-3668)나 「이름 정확히 채널그린 + 주소에 태장로 751」만 잡는다. 이름이 비슷한 다른 업체는 일부러 안 잡는다.
+// 채널그린이 이전하거나 지점이 생기면 이 목록을 고친다.
+const SAME_OPERATOR_PLACE_IDS = new Set(["v2-3668"]);
+export function isSameOperator(p: Pick<Place, "placeId" | "placeName" | "address">): boolean {
+  if (SAME_OPERATOR_PLACE_IDS.has(p.placeId)) return true;
+  return p.placeName.trim() === "채널그린" && (p.address ?? "").includes("태장로 751");
 }
 
 // 목록과 지도 툴팁이 같은 규칙으로 거리를 쓰도록 여기 둔다. 화면 문구용 상수(GROUP_LABEL 등)가

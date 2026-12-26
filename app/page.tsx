@@ -8,8 +8,10 @@ import TopBar from "@/components/TopBar";
 import FilterChips from "@/components/FilterChips";
 import BottomSheet from "@/components/BottomSheet";
 import PlaceList from "@/components/PlaceList";
+import PlaceCards from "@/components/PlaceCards";
 import PlaceDetailSheet from "@/components/PlaceDetailSheet";
 import Sidebar from "@/components/Sidebar";
+import { InfoIcon } from "@/lib/icons";
 import { useGardenMapStore } from "@/lib/store";
 import {
   useBizSearch,
@@ -24,7 +26,7 @@ import { useIsDesktop } from "@/lib/useIsDesktop";
 import { SHOW_PROJECTS } from "@/lib/exposure";
 import { fetchNaverHomepage, fetchTourIntro, haversineMeters } from "@/lib/api";
 import type { Place } from "@/lib/types";
-import { GROUP_LABEL } from "@/lib/types";
+import { GROUP_LABEL, isSameOperator } from "@/lib/types";
 
 /*
  * [위치 옵션 — 기본값을 쓰면 안 되는 이유]
@@ -128,6 +130,7 @@ export default function Page() {
   const searchTerm = useGardenMapStore((s) => s.searchTerm);
   const setSearchTerm = useGardenMapStore((s) => s.setSearchTerm);
   const activeGroup = useGardenMapStore((s) => s.activeGroup);
+  const setActiveGroup = useGardenMapStore((s) => s.setActiveGroup);
   const activeSub = useGardenMapStore((s) => s.activeSub);
   const selectedPlaceId = useGardenMapStore((s) => s.selectedPlaceId);
   const selectPlace = useGardenMapStore((s) => s.selectPlace);
@@ -172,7 +175,6 @@ export default function Page() {
   // 펼쳐 두지만, 검색·내 주변 모드로 들어가면 이미 결과가 있는 상태라 칩을 다시 만질 일이
   // 적다. 모드가 바뀌는 순간에만 자동으로 접고 펴며, 그 안에서는 사용자가 직접 눌러
   // 펼치고 접을 수 있다(기능은 그대로 두고 기본 노출만 줄인다).
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
   /*
    * [시트가 상단 스택을 덮지 않게]
    * full(90%)로 올리면 시트 윗선이 화면 위 81px 까지 온다. 검색바·필터 칩은 그보다 아래에
@@ -195,6 +197,8 @@ export default function Page() {
   const isNearbyMode = Boolean(nearbyCoords) && !submittedTerm;
   const isSearchMode = submittedTerm.length > 0;
   const isBrowseMode = !isNearbyMode && !isSearchMode;
+  // 아래 카드(가로 넘기기)가 떠 있는가, 그리고 지금 보고 있는 카드의 곳.
+  const [cardPlaceId, setCardPlaceId] = useState<string | null>(null);
 
   /*
    * [탐색 모드에서는 재검색 버튼을 숨긴다]
@@ -208,9 +212,6 @@ export default function Page() {
 
   // 모드가 바뀌는 순간에만 칩을 자동으로 접고 편다 — 그 안에서 사용자가 직접 편 상태는
   // 같은 모드에 머무는 동안 건드리지 않는다.
-  useEffect(() => {
-    setFiltersCollapsed(!isBrowseMode);
-  }, [isBrowseMode]);
 
   useEffect(() => {
     const measure = () => {
@@ -223,7 +224,7 @@ export default function Page() {
     // mounted: 홈 링크가 마운트된 다음 순간(아래) 스택 높이가 늘어나므로, 그때 한 번 더
     // 재보지 않으면 시트 윗선이 링크와 겹친다. mapUiHidden·filtersCollapsed 도 스택 높이를
     // 바꾸므로 같이 넣는다.
-  }, [showResearchHere, activeGroup, activeSub, mounted, mapUiHidden, filtersCollapsed]);
+  }, [showResearchHere, activeGroup, activeSub, mounted, mapUiHidden]);
 
   const bizQuery = useBizSearch(region, submittedTerm);
   const parkQuery = useParkSearch(submittedTerm);
@@ -242,7 +243,7 @@ export default function Page() {
   // [진짜 첫 로딩 vs 갱신 중인지] isLoading은 데이터가 아예 없을 때만 true다(placeholderData
   // 덕분에 재검색·필터 전환 중엔 이미 "이전 결과"가 있어 false) — 목록을 빈 안내문으로
   // 되돌릴지 판단하는 데 쓴다. 아래 isFetchingResults는 갱신 중이면 언제나 true라 "검색
-  // 중..." 문구 전용이다. 이 둘을 하나로 합치면(예전 버전) 재검색 순간 목록이 이전 결과 대신
+  // 중…" 문구 전용이다. 이 둘을 하나로 합치면(예전 버전) 재검색 순간 목록이 이전 결과 대신
   // "검색어를 입력해주세요" 빈 안내문으로 바뀌어 버린다 — placeholderData로 막은 깜빡임이
   // 다른 모습으로 되돌아오는 것이다.
   const isLoading = isNearbyMode
@@ -255,7 +256,7 @@ export default function Page() {
    * 검색·내 주변 쿼리에 placeholderData를 넣은 뒤로 isLoading(=isPending && isFetching)은
    * 첫 조회에서만 true다. 두 번째 검색부터는 상태가 이미 "success"(이전 결과를 placeholder로
    * 보여주는 중)라 isPending이 꺼져 있어, isLoading만 보면 새 결과가 오는 동안에도 "검색
-   * 중..." 표시 없이 이전 건수만 그대로 보여준다. 재검색 버튼을 눌렀는데 아무 반응이 없어
+   * 중…" 표시 없이 이전 건수만 그대로 보여준다. 재검색 버튼을 눌렀는데 아무 반응이 없어
    * 보이면 사용자는 "안 눌렸나?" 하고 다시 누른다. 탐색(지도 팬)은 원래도 이랬고 지도 자체가
    * 움직이니 괜찮지만, 검색·내 주변은 버튼을 누르는 명시적 동작이라 isFetching으로 갱신
    * 중임을 계속 알려준다.
@@ -265,9 +266,13 @@ export default function Page() {
     : isBrowseMode
     ? browseQuery.isLoading
     : bizQuery.isFetching;
+  // [12-20 지도 개선] 지도를 옮겨 다시 불러오는 동안(이전 결과는 그대로 보이는 중)에도 「불러오는 중」을 알린다.
+  const mapBusy = isNearbyMode ? nearbyQuery.isFetching : isBrowseMode ? browseQuery.isFetching : bizQuery.isFetching;
+  const loadBar = mapBusy ? <div aria-hidden="true" className="gm-loadbar pointer-events-none absolute inset-x-0 h-0.5 overflow-hidden" /> : null;
 
   const places: Place[] = useMemo(() => {
-    const list = rawPlaces ?? [];
+    // [법무·대표 12-20] 채널그린은 매거진그린과 같은 사업자 — 「같은 운영사」 표시 없이는 낼 수 없고 대표가 표시를 원치 않아 목록·핀·검색에서 뺀다.
+    const list = (rawPlaces ?? []).filter((p) => !isSameOperator(p));
     if (!activeGroup) return list;
     return list.filter((p) => p.categoryDepth1 === activeGroup && (!activeSub || p.categoryDepth2 === activeSub));
   }, [rawPlaces, activeGroup, activeSub]);
@@ -276,6 +281,7 @@ export default function Page() {
   // 이제 지도를 보고 있는 것만으로도 데이터가 흐르므로(탐색 모드) 항상 "조회한 상태"다.
   // "검색어를 입력해주세요" 빈 화면은 더 이상 기본값이 아니다.
   const hasSearched = isNearbyMode || isSearchMode || isBrowseMode;
+  const cardsShown = !isDesktop && (selectedPlaceId ? "peek" : sheetSnap) === "peek" && hasSearched && !isLoading && places.length > 0;
   const canReset = isNearbyMode || isSearchMode || Boolean(activeGroup) || searchTerm.length > 0;
 
   // [초기화] 스토어에 reset()이 있었지만 어떤 컴포넌트도 호출하지 않는 죽은 코드였다. 그래서
@@ -319,7 +325,7 @@ export default function Page() {
     setMovedCoords(null);
     setSubmittedTerm(term);
     setFocusTrigger((t) => t + 1);
-    setSheetSnap("half");
+    setSheetSnap("peek");
     if (term) addRecentSearch(term);
   }
 
@@ -338,7 +344,7 @@ export default function Page() {
         setLocateAccuracy(pos.coords.accuracy ?? null);
         setNearbyCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setFocusTrigger((t) => t + 1);
-        setSheetSnap("half");
+        setSheetSnap("peek");
       },
       (err) => {
         setLocating(false);
@@ -391,7 +397,7 @@ export default function Page() {
     setNearbyCoords(movedCoords);
     setMovedCoords(null);
     setFocusTrigger((t) => t + 1);
-    setSheetSnap("half");
+    setSheetSnap("peek");
   }, [movedCoords, setSheetSnap]);
 
   // [예측 프리패칭] 마커/리스트 항목을 탭한 순간 상세 패널이 열리기 전에 TanStack Query 캐시를 미리 채운다.
@@ -432,24 +438,47 @@ export default function Page() {
    * 무엇을 보고 있는지 알기 어려웠다. "지금 보이는 지도 영역"과 "내 위치 · 반경 2km"가
    * 어떻게 다른지는 코드를 봐야 알 수 있다. 모드 이름을 앞에 세운다.
    */
+  // 12-20 점검: 「지도 탐색 · 지금 보이는 영역」 같은 내부 말 대신 사용자가 쓰는 말로, 짧게.
   const statusLabel = isNearbyMode
     ? nearbyRadiusKm
-      ? `내 주변 · 반경 ${nearbyRadiusKm}km`
-      : "내 주변 · 찾는 중"
+      ? `내 주변 ${nearbyRadiusKm}km`
+      : "내 주변 찾는 중"
     : isSearchMode
-    ? `검색 · ${region} · "${submittedTerm}"`
+    ? `「${submittedTerm}」 · ${region}`
     : isViewportScope
-    ? "지도 탐색 · 지금 보이는 영역"
-    : `지도 탐색 · ${region} 분포 (확대하면 전부 표시)`;
+    ? "이 지도 안"
+    : `${region} · 확대하면 모두 보여요`;
+  const exitLabel = isNearbyMode ? "내 주변 끄기 ✕" : "검색 지우기 ✕";
+  const clearGroup = activeGroup ? () => setActiveGroup(null) : undefined;
+  // 4. 카드 넘기기: 탐색 중엔 지도를 옮기지 않으므로(옮기면 목록이 다시 불려 온다) 화면 가운데에
+  //    가까운 곳부터 카드로 세운다 — 첫 카드의 핀이 화면 가장자리에 걸려 잘리지 않게.
+  const cardPlaces = useMemo(() => {
+    if (!isBrowseMode || !viewport) return places;
+    const [w, s, e, n] = viewport.bbox;
+    const cy = (s + n) / 2;
+    const cx = (w + e) / 2;
+    const d = (p: Place) => haversineMeters(cy, cx, p.coordinates[1], p.coordinates[0]);
+    return [...places].sort((a, b) => d(a) - d(b));
+  }, [places, isBrowseMode, viewport]);
+
+  // 핀 번호 = 카드 번호(No. 01…). 카드가 안 보일 땐 번호도 없다. PlaceCards 의 MAX_CARDS(40)와 맞춘다.
+  // 12-20 점검 3: 상세가 열려 카드가 가려졌을 때는 번호도 거둔다(뜻 없는 「03」이 남지 않게).
+  // PC 는 카드 대신 사이드바 목록이 같은 순서·같은 번호를 단다.
+  const numberedShown = isDesktop ? hasSearched && !isLoading && places.length > 0 : cardsShown;
+  const cardIds = useMemo(() => (numberedShown && !selectedPlaceId ? cardPlaces.slice(0, 40).map((p) => p.placeId) : []), [numberedShown, selectedPlaceId, cardPlaces]);
 
   const mapCanvas = (
     <MapCanvas
       places={places}
       selectedPlaceId={selectedPlaceId}
+      previewPlaceId={cardsShown ? cardPlaceId : null}
+      numbered={cardIds}
+      previewPan={!isBrowseMode}
       onSelectPlace={selectPlace}
       onPrefetchPlace={onPrefetchPlace}
       focusTrigger={focusTrigger}
       focusCoords={nearbyCoords ?? locateCoords}
+      topInset={isDesktop ? 8 : sheetMinTop || 8}
       urlFocus={urlFocusCoords}
       focusAccuracy={locateAccuracy}
       focusRadius={isNearbyMode ? (nearbyQuery.data?.radiusM ?? null) : null}
@@ -463,12 +492,12 @@ export default function Page() {
   if (isDesktop) {
     // [데스크탑] 고정 사이드바 + 지도. 시트를 접었다 펴는 동작이 필요 없어 항상 전체 리스트가 보인다.
     return (
-      <div className="relative flex h-[100dvh] w-full overflow-hidden bg-[var(--color-deep-blue)]">
+      <div className="relative flex h-[100dvh] w-full overflow-hidden bg-[var(--color-paper)]">
         <Sidebar
           onSubmit={runSearch}
           onNearby={handleNearby}
           locating={locating}
-          places={places}
+          places={cardPlaces}
           hasSearched={hasSearched}
           isLoading={isLoading}
           isFetching={isFetchingResults}
@@ -481,9 +510,13 @@ export default function Page() {
           onExitMode={isBrowseMode ? undefined : exitToBrowse}
           onReset={handleReset}
           canReset={canReset}
+          onClearGroup={clearGroup}
+          exitLabel={exitLabel}
+          emptyTerm={isSearchMode ? submittedTerm : undefined}
         />
         <div className="relative h-full flex-1">
           {mapCanvas}
+          {loadBar && <div className="absolute inset-x-0 top-0 z-10">{loadBar}</div>}
           <AnimatePresence>
             {showResearchHere && (
               <motion.div
@@ -497,7 +530,7 @@ export default function Page() {
               >
                 <button
                   onClick={handleResearchHere}
-                  className="tp-caption rounded-full bg-white px-4 py-2.5 text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+                  className="bg-[var(--fg)] px-4 py-2.5 text-[14px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
                 >
                   ⟳ 이 근처에서 찾기
                 </button>
@@ -509,9 +542,9 @@ export default function Page() {
             disabled={locating}
             aria-busy={locating}
             aria-label={locating ? "현재 위치 찾는 중" : "현재 위치"}
-            className="absolute bottom-6 right-6 z-[var(--z-desktop-float-actions)] flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-[var(--color-deep-blue)] text-lg text-[var(--color-neon-yellow)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+            className="absolute bottom-6 right-6 z-[var(--z-desktop-float-actions)] flex h-12 w-12 items-center justify-center border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]"
           >
-            {locating ? <LocatingSpinner /> : "◎"}
+            {locating ? <LocatingSpinner /> : <InfoIcon name="locate" size={20} />}
           </button>
         </div>
       </div>
@@ -520,8 +553,9 @@ export default function Page() {
 
   // [모바일] 지도를 전체 화면으로 쓰고, 검색/필터는 지도 위 플로팅 상단바, 결과는 하단 드래그 시트.
   return (
-    <div className="relative mx-auto h-[100dvh] w-full overflow-hidden bg-[var(--color-deep-blue)]">
-      {mapCanvas}
+    <div className="relative mx-auto h-[100dvh] w-full overflow-hidden bg-[var(--color-paper)]">
+      {/* 12-20: 지도 아래 끝을 목록 시트 peek(30%) 위에 맞춘다. isolate 로 네이버 로고·축척(z100)이 시트·카드 위로 새어 나오지 않게 가둔다. */}
+      <div className="absolute inset-x-0 top-0 bottom-[30dvh] isolate">{mapCanvas}</div>
 
       {/* [빈 곳으로는 지도를 만질 수 있어야 한다]
           이 상자는 배지·검색바·칩을 세로로 쌓는 껍데기인데, 눈에는 안 보여도 x 12~381,
@@ -531,15 +565,17 @@ export default function Page() {
           껍데기는 터치를 흘려보내고, 실제 조작이 필요한 자식만 받는다. */}
       <div
         ref={topStackRef}
-        className={`pointer-events-none absolute inset-x-3 top-3 ${
+        data-gm-map-top
+        className={`pointer-events-none absolute inset-x-0 top-0 ${
           searchSuggestOpen ? "z-[var(--z-search-suggest)]" : "z-[var(--z-mobile-topstack)]"
         }`}
       >
+        {loadBar && <div className="absolute inset-x-0 top-full">{loadBar}</div>}
         <AnimatePresence>
           {!mapUiHidden && (
           <motion.div
             key="topstack-content"
-            className="flex flex-col gap-2"
+            className="flex flex-col"
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
@@ -553,37 +589,22 @@ export default function Page() {
                 열린다. target 없이 두면 iframe 안에서 다시 홈페이지를 여는 꼴이 되어 액자
                 속 액자처럼 보인다. _top 은 iframe 이 아닐 때는 그냥 현재 창 이동과 같다.
                 mounted 로 감싼 이유는 위 [모바일 홈 링크의 하이드레이션 문제] 참고. */}
-            {mounted && (
-              <a
-                href="https://magazinegreen.co.kr"
-                target="_top"
-                className="tp-caption pointer-events-auto inline-flex w-fit items-center gap-1.5 self-start rounded-2xl bg-[var(--color-deep-blue)]/90 px-3 py-1 text-[var(--color-neon-yellow)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-              >
-                ✳ MAGAZINE GREEN
-              </a>
-            )}
             <div className="pointer-events-auto">
-              <TopBar onSubmit={runSearch} onSuggestOpenChange={setSearchSuggestOpen} />
+              <TopBar
+                onSubmit={runSearch}
+                onSuggestOpenChange={setSearchSuggestOpen}
+                listOpen={sheetSnap === "full"}
+                onOpenList={() => setSheetSnap(sheetSnap === "full" ? "peek" : "full")}
+                clearLabel={isSearchMode ? "검색 지우기" : isNearbyMode ? "내 주변 끄기" : undefined}
+                onClear={exitToBrowse}
+              />
             </div>
             {/* [검색 중엔 칩을 접어 둔다] 탐색 모드에서만 칩을 곧바로 펼쳐 보여주고, 검색·내
                 주변 모드에서는 작은 토글로 접어서 지도 볼 공간을 늘린다. 눌러서 펼치면 필터
                 기능은 그대로 다 쓸 수 있다 — 숨기는 건 기본 노출뿐이다. */}
-            <div className="pointer-events-auto flex items-start gap-2">
-              {!isBrowseMode && (
-                <button
-                  onClick={() => setFiltersCollapsed((v) => !v)}
-                  aria-expanded={!filtersCollapsed}
-                  aria-label="필터 펼치기/접기"
-                  className="tp-caption flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-white px-3 py-2 text-[var(--color-deep-blue)] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.10)]"
-                >
-                  필터{activeGroupLabel ? ` · ${activeGroupLabel}` : ""} {filtersCollapsed ? "▾" : "▴"}
-                </button>
-              )}
-              {(isBrowseMode || !filtersCollapsed) && (
-                <div className="min-w-0 flex-1">
-                  <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
-                </div>
-              )}
+            {/* 12-20 점검 5: 검색하면 탭이 「필터 ▾」로 바뀌던 것 — 같은 기능이 두 모양이라 탭 하나로 둔다. */}
+            <div className="pointer-events-auto">
+              <FilterChips onReset={handleReset} canReset={canReset} variant="popover" />
             </div>
           </motion.div>
           )}
@@ -593,13 +614,6 @@ export default function Page() {
       {/* [지도만 보기] 검색어·필터는 그대로 두고 상단 스택만 잠깐 걷어낸다. 스택이 사라지든
           말든 항상 같은 자리에 있어야 다시 켜는 길을 잃지 않는다 — topStackRef 바깥의
           독립된 버튼이라 mapUiHidden 이 꺼도 이 버튼만은 계속 보인다. */}
-      <button
-        onClick={() => setMapUiHidden((v) => !v)}
-        aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
-        className="pointer-events-auto absolute right-3 top-3 z-[var(--z-mobile-ui-toggle)] flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-      >
-        {mapUiHidden ? "⌄" : "⌃"}
-      </button>
 
       {/* [재검색은 스택 밖에 띄운다] 예전에는 이 버튼이 상단 스택 안에 있어서, 뜰 때마다 스택이
           한 줄 길어지고 그만큼 지도가 좁아졌다. 홈 링크까지 들어와 스택이 더 길어졌으니 더욱
@@ -611,7 +625,7 @@ export default function Page() {
           243~348 로 2px 겹쳤고 320px 에서는 크게 겹친다. 한 줄 flex 로 묶어 간격을 보장하고,
           좁으면 줄바꿈되게 한다. 껍데기는 터치를 흘려보내고 버튼만 받는다(상단 스택과 같은 이유). */}
       <AnimatePresence>
-        {!mapUiHidden && (showResearchHere || !isBrowseMode) && (
+        {!mapUiHidden && showResearchHere && (
           <motion.div
             key="mobile-float-actions"
             className="pointer-events-none absolute inset-x-3 z-[var(--z-mobile-float-actions)] flex flex-wrap items-center justify-center gap-2"
@@ -624,19 +638,12 @@ export default function Page() {
             {showResearchHere && (
               <button
                 onClick={handleResearchHere}
-                className="tp-caption pointer-events-auto rounded-full bg-white px-4 py-2.5 text-[var(--color-deep-blue)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
+                className="pointer-events-auto bg-[var(--fg)] px-4 py-2.5 text-[14px] font-semibold text-[var(--color-paper)] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.3)]"
               >
                 ⟳ 이 근처에서 찾기
               </button>
             )}
-            {!isBrowseMode && (
-              <button
-                onClick={exitToBrowse}
-                className="tp-caption pointer-events-auto rounded-full bg-white px-3 py-2 text-[11px] text-[var(--color-deep-blue)]/80 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]"
-              >
-                지도 탐색으로 ✕
-              </button>
-            )}
+            {/* 12-20 점검 6: 「검색 지우기 ✕」는 지도 한가운데가 아니라 검색창 안 ✕ 로 옮겼다(TopBar). */}
           </motion.div>
         )}
       </AnimatePresence>
@@ -651,23 +658,34 @@ export default function Page() {
           // [두 버튼을 한 덩어리로] 예전엔 원형 버튼 두 개가 각자 그림자를 지고 따로 떠 있어
           // 지도 위에 얹힌 장치가 하나 더 있는 것처럼 보였다. 기능은 그대로 두고(따로따로
           // 누른다) 테두리 하나 안에 묶어 그림자 하나·경계 하나로 줄인다.
-          <div className="pointer-events-auto flex flex-col overflow-hidden rounded-[26px] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.15)]">
+          // [12-20] 글자를 빼고 44px 아이콘 칸으로 줄였다 — 56×168 상자가 오른쪽 핀(광고 사진 핀 포함)을 가렸다. 이름은 aria-label·title 로.
+          <div className="pointer-events-auto flex flex-col border border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_6px_16px_-8px_rgba(0,0,0,0.2)]">
+            <button
+              onClick={() => setMapUiHidden((v) => !v)}
+              aria-label={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
+              title={mapUiHidden ? "검색·필터 다시 보기" : "지도만 보기"}
+              className="grid h-11 w-11 place-items-center text-[16px] leading-none"
+            >
+              {mapUiHidden ? "⌄" : "⌃"}
+            </button>
             <button
               onClick={handleNearby}
               disabled={locating}
               aria-label="내 주변에서 찾기"
-              className="flex h-12 w-12 items-center justify-center bg-white text-lg text-[var(--color-deep-blue)] disabled:opacity-50"
+              title="내 주변에서 찾기"
+              className="grid h-11 w-11 place-items-center border-t border-[var(--line)] disabled:opacity-50"
             >
-              📍
+              <InfoIcon name="pin" size={18} />
             </button>
             <button
               onClick={handleLocateOnly}
               disabled={locating}
               aria-busy={locating}
               aria-label={locating ? "현재 위치 찾는 중" : "현재 위치"}
-              className="flex h-12 w-12 items-center justify-center border-t border-white/15 bg-[var(--color-deep-blue)] text-lg text-[var(--color-neon-yellow)]"
+              title="현재 위치"
+              className="grid h-11 w-11 place-items-center border-t border-[var(--line)]"
             >
-              {locating ? <LocatingSpinner /> : "◎"}
+              {locating ? <LocatingSpinner /> : <InfoIcon name="locate" size={20} />}
             </button>
           </div>
         }
@@ -676,15 +694,33 @@ export default function Page() {
             건수는 원래 따로 있을 이유가 없었다. 합쳐서 그 높이를 되찾는다.
             "지도 탐색으로 ✕"는 위쪽 지도 위 버튼으로 옮겨서 여기서는 뺐다 — 검색만 그만두고
             싶을 때 시트를 열어보지 않아도 바로 눈에 들어오는 자리가 낫다고 판단했다. */}
-        <div className="flex flex-shrink-0 items-center gap-2 px-[18px] pb-1.5">
-          <span className="tp-caption min-w-0 truncate text-[var(--color-deep-blue)]">
-            {statusLabel}
-            <span className="ml-1.5 text-[11px] font-normal text-[#8A90B4]">
-              {isFetchingResults ? "검색 중..." : hasSearched ? `${places.length}곳${activeGroupLabel ? ` · ${activeGroupLabel}` : ""}` : ""}
-            </span>
+        <div className="flex flex-shrink-0 items-baseline gap-2 px-6 pb-3">
+          {/* [D안 12-20] 건수를 크게 — 지금 몇 곳이 보이는지가 이 시트의 첫 정보다. */}
+          {hasSearched && !isFetchingResults && <span className="tp-num flex-shrink-0 text-[30px] leading-none tracking-[-0.025em] text-[var(--fg)]">{places.length}</span>}
+          <span className="tp-meta min-w-0 truncate text-[var(--fg-2)]">
+            {isFetchingResults ? "검색 중…" : hasSearched ? `곳 · ${statusLabel}` : statusLabel}
           </span>
+          {/* 12-20 점검: 분류 필터가 검색에 조용히 따라붙던 것 — 걸려 있으면 붉게 드러내고 한 번에 끈다. */}
+          {activeGroupLabel && clearGroup && (
+            <button onClick={clearGroup} aria-label={`${activeGroupLabel} 필터 끄기`} className="tp-meta flex-shrink-0 font-semibold text-[var(--color-accent)]">
+              {activeGroupLabel}만 ✕
+            </button>
+          )}
         </div>
-        <PlaceList places={places} hasSearched={hasSearched && !isLoading} onSelect={handleSelect} />
+        {cardsShown ? (
+          <PlaceCards places={cardPlaces} onSelect={handleSelect} onActiveChange={setCardPlaceId} />
+        ) : (
+          <>
+            {/* 12-20 점검 3: 목록도 카드와 같은 순서·번호(01…) — 지도 핀 번호와 한 뜻 */}
+            <PlaceList places={cardPlaces} numbered hasSearched={hasSearched && !isLoading} onSelect={handleSelect} searchTerm={isSearchMode ? submittedTerm : undefined} filterLabel={activeGroupLabel} onClearFilter={clearGroup} />
+            {/* 12-20 점검 8: 매거진그린으로 나가는 길은 건수 줄이 아니라 목록 맨 아래에. target="_top": iframe 안이면 바깥 창을 바꾼다. */}
+            {mounted && (
+              <a href="https://magazinegreen.co.kr" target="_top" className="tp-meta flex-shrink-0 px-6 py-3 text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
+                ← 매거진그린으로
+              </a>
+            )}
+          </>
+        )}
       </BottomSheet>
 
       <PlaceDetailSheet place={selectedPlace} region={region} onClose={() => selectPlace(null)} />

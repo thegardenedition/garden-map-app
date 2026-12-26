@@ -52,8 +52,8 @@ declare global {
   }
 }
 
-const inputClass = "rounded-xl border border-[#F0F1FC] bg-white px-3 py-2.5 text-[14px] text-[#0A0A23] outline-none focus:border-[var(--color-deep-blue)]";
-const labelClass = "tp-caption font-bold text-[#5A5A78]";
+const inputClass = "border border-[#eef0ee] bg-white px-3 py-2.5 text-[14px] text-[#111111] outline-none focus:border-[var(--color-deep-blue)]";
+const labelClass = "tp-caption font-bold text-[#5b6660]";
 
 export default function LeadModal({ place, onClose }: { place: Place; onClose: () => void }) {
   // [document.body로 포탈] 데스크탑 Sidebar는 그냥 스크롤 컨테이너지만, 모바일 BottomSheet는
@@ -219,26 +219,26 @@ export default function LeadModal({ place, onClose }: { place: Place; onClose: (
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.2 }}
-        className="max-h-[92dvh] w-full max-w-[440px] overflow-y-auto rounded-t-[24px] bg-white p-6 sm:rounded-[24px]"
+        className="max-h-[92dvh] w-full max-w-[440px] overflow-y-auto bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h3 className="tp-title text-[#0A0A23]">믿을 수 있는 정원전문가 찾기</h3>
-            <p className="tp-body mt-1 text-[#5A5A78]">{place.placeName} 근처 상담을 채널그린이 연결해드려요.</p>
+            <h3 className="tp-title text-[#111111]">믿을 수 있는 정원전문가 찾기</h3>
+            <p className="tp-body mt-1 text-[#5b6660]">{place.placeName} 근처 상담을 채널그린이 연결해드려요.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="닫기" className="flex-shrink-0 text-[18px] text-[#9AA0C4]">
+          <button type="button" onClick={onClose} aria-label="닫기" className="flex-shrink-0 text-[18px] text-[#8f9993]">
             ✕
           </button>
         </div>
 
         {status === "done" ? (
           <div className="py-6 text-center">
-            <p className="tp-body text-[#0A0A23]">접수됐습니다. 채널그린 매니저가 1영업일 내 연락드립니다.</p>
+            <p className="tp-body text-[#111111]">접수됐습니다. 채널그린 매니저가 1영업일 내 연락드립니다.</p>
             <button
               type="button"
               onClick={onClose}
-              className="tp-cta mt-5 w-full rounded-2xl bg-[var(--color-deep-blue)] py-3.5 text-white"
+              className="tp-cta mt-5 w-full bg-[var(--color-deep-blue)] py-3.5 text-white"
             >
               닫기
             </button>
@@ -309,14 +309,14 @@ export default function LeadModal({ place, onClose }: { place: Place; onClose: (
             <div ref={turnstileRef} className="my-1" />
 
             {/* 동의 문안은 약관·방침 개정안 03절 확정 문구를 그대로 옮긴다 — 표현을 바꾸지 않는다. */}
-            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5A5A78]">
+            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5b6660]">
               <input type="checkbox" name="consent" required className="mt-0.5 flex-shrink-0" />
               <span>
                 [필수] 개인정보 수집·이용 동의 — 항목: 이름·연락처·이메일·지역·정원 유형·면적·예산대·희망 시기·문의
                 내용·유입 경로 / 목적: 정원·조경 상담 연결 / 보유: 상담 종료 후 6개월
               </span>
             </label>
-            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5A5A78]">
+            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5b6660]">
               <input type="checkbox" name="consent_3rd" required className="mt-0.5 flex-shrink-0" />
               <span>
                 [필수] 제3자 제공 동의 — 제공받는 자:{" "}
@@ -349,22 +349,22 @@ export default function LeadModal({ place, onClose }: { place: Place; onClose: (
                 알려드립니다.
               </span>
             </label>
-            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5A5A78]">
+            <label className="flex items-start gap-2 text-[12px] leading-[1.5] text-[#5b6660]">
               <input type="checkbox" name="consent_news" className="mt-0.5 flex-shrink-0" />
               <span>[선택] 뉴스레터 「정원에서 보내는 편지」 수신</span>
             </label>
 
-            {errorMsg && <p className="text-[12.5px] text-red-600">{errorMsg}</p>}
+            {errorMsg && <p className="text-[13px] text-red-600">{errorMsg}</p>}
 
             <button
               type="submit"
               disabled={status === "submitting"}
-              className="tp-cta mt-1 w-full rounded-2xl bg-[var(--color-neon-yellow)] py-3.5 text-[var(--color-deep-blue)] disabled:opacity-60"
+              className="tp-cta mt-1 w-full bg-[var(--color-deep-blue)] py-3.5 text-white disabled:opacity-60"
             >
-              {status === "submitting" ? "접수 중..." : "상담 신청하기"}
+              {status === "submitting" ? "접수 중…" : "상담 신청하기"}
             </button>
             {/* 통신판매중개자 고지 — 정본: 매거진그린/사이트/리드폼-동의문안-2026-09-23.md 5-2절. 글자까지 같아야 한다(mg-biz 폼·푸터와 동일). */}
-            <p className="text-[11px] leading-[1.6] text-[#9AA0C4]">
+            <p className="text-[12px] leading-[1.6] text-[#8f9993]">
               매거진 그린(채널그린)은 정원·조경 상담 매칭에서 통신판매중개자로서 통신판매의 당사자가 아니며, 상담·견적·계약·시공·대금에 관한 의무와 책임은 이용자와 해당 조경 업체(가든디자이너)에게 있습니다. 파트너 업체의 사업자 정보는{" "}
               <a href={PARTNER_LIST_URL} target="_blank" rel="noopener noreferrer" className="underline">
                 파트너 목록 페이지

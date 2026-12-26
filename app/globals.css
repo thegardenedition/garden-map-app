@@ -19,11 +19,20 @@
 
 :root {
   /* [Color System] Magazine Green High-Contrast: 딥 블루 & 네온 옐로우 */
-  --color-deep-blue: #06107D;
-  --color-secondary-blur: #2734A5;
-  --color-neon-yellow: #E1FC48;
+  /* [2단계 리뉴얼 12-18] 이름은 그대로 두고 값만 브랜드로 바꿨다 — deep-blue=브랜드 초록,
+     neon-yellow=초록 위 강조(흰색). 라임·남색은 더 이상 쓰지 않는다. */
+  /* [C안 도시 가이드북 — 대표 12-20, 매거진그린 가이드 제외 지시] 이름은 그대로, 값만 먹색으로.
+     종이색 바탕 + 먹색 글자 + 녹슨 붉은색(번호·고른 핀) 한 점. */
+  --color-deep-blue: #0F2E20;
+  --color-secondary-blur: #1C4030;
+  --color-paper: #F7F5F0;
+  --color-accent: #B8436A; /* [장미 12-20 대표 선택] 종이 위 글자 4.76:1, 종이색 글자 바탕으로도 4.76:1 (AA 4.5 통과) */
+  --fg: #0F2E20;
+  --fg-2: #56625A; /* 종이 위 6.0:1 */
+  --line: #DEDAD0;
+  --color-neon-yellow: #FFFFFF;
   --color-white: #FFFFFF;
-  --color-muted: #A9B0E8;
+  --color-muted: #A9BCB1;
   --color-danger: #FF6B6B;
 
   /*
@@ -75,40 +84,71 @@
   --color-muted: var(--color-muted);
 }
 
-* {
+html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 html, body {
   overscroll-behavior: none;
-  background: var(--color-deep-blue);
+  background: var(--color-paper);
   color: var(--color-white);
   font-family: var(--font-sans);
+  /* 12-20 서체 점검: 한글은 낱말 단위로 줄을 바꾸고, 긴 주소·URL 은 칸 안에서 끊는다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
+/* [iOS 입력 확대 방지 — 12-20] 16px 미만 입력칸은 아이폰이 누를 때 화면을 확대한다. */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+
 /* [마이크로 타이포그래피] 시각적 위계 유틸리티 — 스펙의 자간/행간 표를 그대로 클래스로 고정 */
+@layer components { /* 12-20: 레이어 밖에 있으면 Tailwind 의 font-extrabold·text-[11px] 같은 지정을 이겨 버려 위계가 무너졌다 */
+/* [서체 강약 — 대표 12-20 「이 디자인은 서체 강약이 핵심」] 아주 굵고 큰 것(이름·건수·전화)과
+   가볍고 작은 것(라벨·주소·메타)만 둔다. 중간 굵기의 글자가 늘어나면 강약이 흐려진다. */
+/* [매거진그린 서체 — 대표 12-20] 라이브 사이트(magazinegreen.co.kr)와 같은 프리텐다드 한 가족.
+   기사 제목 30px/600 과 맞추되, 지도 상세 제목은 한 단계 무겁게 700.
+   한글 자간: 20px 미만은 0, 20px 이상만 음수(−0.03em 보다 조이지 않는다) — 외부 hangul 스킬 기준. */
 .tp-title {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.3;
+  text-wrap: balance;
 }
 @media (min-width: 480px) {
-  .tp-title { font-size: 24px; }
+  .tp-title { font-size: 32px; }
 }
 .tp-body {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.55;
 }
-@media (min-width: 480px) {
-  .tp-body { font-size: 15px; }
-}
 .tp-caption {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+/* 업체 이름 — 카드·목록·상세가 같은 얼굴로 보이게 한 곳에서 정한다. 크기는 쓰는 곳이 정한다.
+   [서체 강약] 700 의 이름·번호만 무겁고, 나머지는 400~500 으로 가볍게 둔다. */
+.tp-name {
+  font-weight: 700;
+  letter-spacing: 0; /* 20px 이상에서 쓰는 곳이 tracking 을 더 준다 */
+  line-height: 1.3;
+}
+/* [12-20 서체 검토] 작은 글자는 자간을 살짝 벌려야 읽힌다 — 12px 머리말·라벨 전용.
+   크기 단계는 12(머리말) · 14(본문·조작) · 15(행동 버튼) · 18/22(이름) · 30(상세 제목) 다섯만 쓴다. */
+.tp-meta {
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+/* 「No. 01」, 건수 — 자리 폭을 고정해 넘길 때 흔들리지 않게. */
+.tp-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 .tp-cta {
@@ -116,6 +156,12 @@ html, body {
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+}
+
+/* [눌림 반응 — 12-20 디자인 검사] 손가락이 닿는 순간 바로 옅어진다. 브라우저 회색 번쩍임은 끄고 이걸로 대신한다.
+   :where 라 우선순위 0 — 컴포넌트에 따로 active: 를 준 곳은 그쪽이 이긴다. */
+* { -webkit-tap-highlight-color: transparent; }
+:where(button, a[href], [role="button"]):not(:disabled):active { opacity: 0.7; }
 
 /* 스크롤바 숨김 (2-Depth 필터 칩 가로 스와이프용) */
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -135,3 +181,10 @@ html, body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* [12-20 디자인 점검] PC 목록 스크롤 막대 — 윈도우 기본 회색 막대 대신 얇은 선 */
+.thin-scroll{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+/* [12-20 지도 개선] 지도 위 「불러오는 중」 가는 막대 — 흐르는 짧은 선 하나 */
+.gm-loadbar::after{content:"";position:absolute;inset:0 auto 0 0;width:30%;background:var(--fg);animation:gmLoad 1.1s ease-in-out infinite}
+@keyframes gmLoad{0%{transform:translateX(-100%)}100%{transform:translateX(340%)}}
+@media (prefers-reduced-motion:reduce){.gm-loadbar::after{animation:none;width:100%;opacity:.35}}

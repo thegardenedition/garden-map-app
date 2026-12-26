@@ -17,28 +17,6 @@ import type { GroupId, SubId } from "@/lib/types";
  * 이 파일 하나를 본다. 아이콘을 고치면 네 곳이 같이 바뀐다.
  */
 
-// [그룹 색] 대분류는 색, 소분류는 모양. 핀 하나에 색은 그룹색 + 흰색 둘뿐이다.
-// 세 색 모두 흰 아이콘 대비 4.4:1 이상을 유지한다.
-//
-// [채도를 낮춘 브랜드 톤 → 원색 — 2026-09-10]
-// 예전 테라코타·딥그린·슬레이트블루는 서로 밝기(L*)를 45 안팎으로 맞춘 차분한 톤이었는데,
-// 그 절제된 채도가 카카오맵 타일 자체의 채도 낮은 팔레트(도로의 살구색, 숲의 카키그린,
-// 수면의 파스텔블루)와 비슷해서 흰 테두리를 둘러도 여전히 눈에 잘 안 띈다는 피드백을 받았다.
-// 지도 위 데이터 포인트는 지도보다 채도가 확실히 높아야 한눈에 튄다는 원칙으로, 같은 색상(주황·
-// 초록·파랑)을 유지한 채 채도와 대비를 원색에 가깝게 끌어올렸다. 대신 서로 밝기가 벌어지면 한
-// 색만 튀어 보이므로, 상대 휘도(흰 배경 기준)를 0.15~0.19 사이로 다시 맞췄다.
-export const GROUP_COLOR: Record<GroupId, string> = {
-  company: "#CC4A0A", // 주황 — 사람이 하는 일(설계·시공·관리)
-  material: "#0E8A45", // 초록 — 사고파는 물건(나무·잔디·석재)
-  park: "#2563EB", // 파랑 — 가는 곳(장소)
-};
-
-// [프로젝트 레이어] 채널그린 게시글 핀은 분류 3색 어디에도 속하지 않는 별도 레이어라
-// 브랜드 네온옐로 바탕에 딥블루 아이콘으로 뒤집었다. 클러스터(딥블루 바탕 + 네온옐로 글자)와도
-// 색이 반대라 겹쳐 보이지 않는다.
-export const PROJECT_PIN_COLOR = "#E1FC48";
-export const PROJECT_PIN_INK = "#06107D";
-
 // 24×24 그리드 위의 선 도형. 채움은 없고(fill=none) stroke만 쓴다.
 export const ICON_PATHS: Record<SubId, string> = {
   // 조경설계 — 삼각자. 처음엔 컴퍼스로 그렸는데 확대하면 알파벳 A로 읽혀서 버렸다.
@@ -89,165 +67,69 @@ export function iconPathFor(group: GroupId, sub?: SubId | null): string {
   return (sub && ICON_PATHS[sub]) || ICON_PATHS[GROUP_FALLBACK[group]] || ICON_PATHS.general;
 }
 
-/* ────────────────────────── 지도 마커 ────────────────────────── */
-
 /*
- * [핀 도형 — 물방울 → 네이비 배지, 2026-09-16]
- * 예전 물방울 핀은 그룹마다 다른 원색(주황·초록·파랑)을 몸통에 그대로 칠했다. 사용해 보니
- * "그냥 지도 서비스에 흔한 카테고리 색"으로 보이고, 이 지도가 채널그린 브랜드(네이비
- * #06107D + 라임 #E1FC48 — 클러스터 뱃지와 프로젝트 핀이 이미 쓰던 조합)라는 게 핀 자체에는
- * 전혀 드러나지 않는다는 피드백을 받았다.
- *
- * 그래서 몸통 색을 그룹마다 바꾸는 대신 전부 브랜드 네이비로 통일하고, 그룹 구분은 테두리+
- * 아이콘 색(PIN_ACCENT_COLOR)만으로 하도록 뒤집었다. 끝에는 항상 라임 점을 찍어 클러스터
- * 뱃지·프로젝트 핀과 "같은 브랜드의 지도 요소"로 묶인다. 모양도 물방울 대신 둥근 사각
- * 배지+꼬리로 바꿔 다른 지도 서비스의 기본 마커와 실루엣 자체가 달라지게 했다.
- *
- * viewBox는 그대로 40×48, 뾰족한 끝(= 지도상 실제 좌표)도 그대로 (20, 41)이라 앵커 계산
- * (PIN_TIP_RATIO, scalePinSize)과 크기 상수는 손댈 필요가 없었다.
- *  - 사각 몸통 x:5~35 y:4~32, 모서리 반지름 8
- *  - 꼬리는 몸통 바닥 x:16~24에서 시작해 (20, 41)로 모인다
- *  - 라임 점은 꼬리 위, (20, 34.5)
- *  - 아이콘은 24 그리드를 0.72배 = 17.3px로 사각 몸통 정중앙 (20, 18)에 놓는다
- *  - 그림자는 SVG 필터 대신 발밑 타원 하나. 마커가 수천 개 떠도 렌더가 무겁지 않다.
+ * [리듬 판 핀 — 대표 12-16 확정, 네이버 지도 전환 12-18]
+ * 네모 머리+꼬리 한 모양에 흰 그림을 얹는다. 지금 지도 핀은 MapCanvas 의 먹색 점·번호 핀이고,
+ * 여기 rhythmPinSvg 는 프로젝트(아카이브) 핀에만 쓴다. 옛 네이비 배지·분야색 핀 코드는 12-20 정리했다(git 기록에 있음).
  */
-const PIN_BADGE_PATH =
-  "M13 4H27A8 8 0 0 1 35 12V24A8 8 0 0 1 27 32H24L20 41L16 32H13A8 8 0 0 1 5 24V12A8 8 0 0 1 13 4Z";
-
+export const PIN_NATURAL_PROJECT = "#0F2E20"; // [12-20 디자인 점검] 보라(붓꽃) → 먹색 초록. 프로젝트는 문서 모양으로 구별한다
+export const PIN_PICKED = "#B8436A";
+// [광고업체 사진 핀 — 대표 12-20 「사진 핀으로 진행해」] 유료 게재(partner "ad") 업체의 목록·상세 표시 낱말.
+// 대표 12-20 「네이버처럼 최소로」: 지도 핀엔 글자 없음, 목록·카드·상세에 작은 「광고」 상자.
+export const SPONSOR_LABEL = "광고";
+// 네이버 플레이스처럼 이름 옆 작은 테두리 상자(목록·카드·상세 공용)
+export const SPONSOR_TAG = "inline-flex shrink-0 items-center gap-[2px] self-center rounded-full border border-[var(--line)] pl-1.5 pr-1 text-[12px] leading-[16px] font-normal text-[var(--fg-2)]";
+// [대표 12-20 「네이버와 동일한 양식」] 네이버 목록의 「광고ⓘ」처럼 — 둥근 테두리 안 회색 글자 + ⓘ, 정보 줄 끝에 붙인다.
 /*
- * [업종을 머리 모양으로 구별 — 2026-10-21 응급처치, 대표 선택 「가」]
- * 몸통이 모두 네이비라 업종이 얇은 테두리 색으로만 갈려 28px 핀에서는 구별이 안 됐다(라이브
- * 실측). 색 체계는 11월 브랜드 통일(백로그 39) 전까지 바꾸지 않기로 했으므로(총괄 조건), 색은
- * 그대로 두고 머리 모양을 업종마다 다르게 한다: 조경회사 네모(기존 배지), 조경수/자재 원,
- * 공원/수목원 마름모. 세 모양 모두 끝점이 (20, 41)이라 앵커 계산은 그대로다.
+ * [광고·정보수정 입구 스위치 — 12-20 대표 요청, 총괄 권고로 꺼 둠]
+ * 총괄 12-20: 03-15 파트너 판매 전·수집 고지 전에는 모르는 업체 문의 입구를 열지 않는다. 자리만 만들고 숨김.
+ * 켤 때: Vercel 환경변수 NEXT_PUBLIC_PARTNER_GUIDE_URL(파트너 안내 주소) / NEXT_PUBLIC_OWNER_EDIT_OPEN=1 — 총괄이 대표께 한 번에 묻고 정한다.
  */
-// 조경회사 네모는 모서리를 3으로 줄여 각을 살린다 — 기존 배지(모서리 8)는 28px 에서 거의
-// 둥글어 「원」(조경수/자재)과 헷갈렸다(디자인 진단 검토 10-21).
-const PIN_HEAD_PATH: Record<GroupId, string> = {
-  company: "M8 4H32A3 3 0 0 1 35 7V29A3 3 0 0 1 32 32H24L20 41L16 32H8A3 3 0 0 1 5 29V7A3 3 0 0 1 8 4Z",
-  material: "M20 4A14 14 0 0 1 34 18C34 26 25.4 35.6 21.2 40.2A1.6 1.6 0 0 1 18.8 40.2C14.6 35.6 6 26 6 18A14 14 0 0 1 20 4Z",
-  park: "M20 2.5L35.5 18L24.2 29.3L20 41L15.8 29.3L4.5 18Z",
-};
-
-// 브랜드 네이비 — 모든 장소 핀의 바탕색. 그룹은 이제 이 색이 아니라 아래 PIN_ACCENT_COLOR로 구분한다.
-export const PIN_BASE = "#06107D";
-
-// [핀 전용 액센트] GROUP_COLOR는 칩·목록·상세에서 흰/연한 배경 위 아이콘 선 색으로 쓰여
-// 대비 기준이 다르다(흰 배경 위에서 읽혀야 함). 여기는 반대로 어두운 네이비 배지 위에
-// 올라가므로 더 밝고 채도 높은 톤이 필요해 별도로 둔다. 색상 계열(주황·초록·파랑)은
-// GROUP_COLOR와 맞춰 "이 색 = 이 그룹"이라는 감각이 화면마다 흔들리지 않게 했다.
-export const PIN_ACCENT_COLOR: Record<GroupId, string> = {
-  company: "#FF8A3D",
-  material: "#4ADE80",
-  park: "#5EA8FF",
-};
-
-export const PIN_TIP_RATIO = 41 / 48; // 뾰족한 끝의 세로 위치 비율 — 마커 앵커 계산에 쓴다
-
-export interface PinSize {
-  width: number;
-  height: number;
-  anchorX: number;
-  anchorY: number;
+export const PARTNER_GUIDE_URL = process.env.NEXT_PUBLIC_PARTNER_GUIDE_URL ?? ""; // 비어 있으면 「우리 업체도 알리고 싶다면」 숨김
+export const OWNER_EDIT_OPEN = process.env.NEXT_PUBLIC_OWNER_EDIT_OPEN === "1"; // 「이 업체 대표님이세요? 정보 수정」(메일 안내) — 법무 확인 뒤
+export const AD_INFO_EVENT = "gm-ad-info"; // 지도(MapCanvas)의 「광고 정보 안내」 창을 여는 신호
+// [대표 12-20 연동 계획 ①] 보이는 프로젝트 편수: 파트너(광고)는 전체, 그 밖은 1편. 목록·카드·상세가 같은 숫자를 쓴다.
+export function projectLimit(p: { partner?: string }): number {
+  return p.partner ? Infinity : 1; // "ad"·"premium" 둘 다 파트너 — 프로젝트 맵 12-20
 }
-
-// [크기] 예전 44×54는 서울 도심에서 핀끼리 겹쳐 뭉치는 주된 원인이라 32×38로 줄였는데,
-// 이번엔 반대로 너무 작다는 피드백을 받았다. 44×54로 되돌리면 그 뭉침 문제가 재발할 수 있어
-// 절충안으로 세 크기 모두 약 15%씩만 키운다(2026-09-10) — 도심 밀집도는 예전만큼 심하지 않되
-// 눈에는 더 잘 띄는 지점을 목표로 했다.
-export const PIN_DEFAULT: PinSize = { width: 36, height: 43, anchorX: 18, anchorY: Math.round(43 * PIN_TIP_RATIO) };
-export const PIN_SELECTED: PinSize = { width: 48, height: 58, anchorX: 24, anchorY: Math.round(58 * PIN_TIP_RATIO) };
-// [축소용] 넓게 볼수록 핀 하나하나가 아니라 '어디에 몰려 있는가'가 궁금해진다. 그런데 같은
-// 크기로 두면 핀이 서로 겹쳐 덩어리로 뭉개지고, 정작 밀집도는 더 안 보인다. 한 단계 작게.
-export const PIN_COMPACT: PinSize = { width: 28, height: 34, anchorX: 14, anchorY: Math.round(34 * PIN_TIP_RATIO) };
-// [크기 세 번째 단계 — 2026-09-16] 기본/축소 두 단계만 있으면 아주 가까이 당겨도(레벨 1~3)
-// 핀이 더는 커지지 않아 "이 이상 확대해도 소용없다"는 인상을 준다. 네이버·카카오 자체
-// 지도도 줌이 깊어질수록 POI 마커가 계속 커지는 쪽에 가깝다. 가장 가까운 구간에서 한 단계
-// 더 키워 확대에 따른 크기 변화가 세 걸음(축소→기본→히어로)으로 이어지게 한다.
-export const PIN_HERO: PinSize = { width: 42, height: 50, anchorX: 21, anchorY: Math.round(50 * PIN_TIP_RATIO) };
-
-// [애니메이션용 임시 크기] 팝인·호버 리프트는 실제 상주 크기가 아니라 "지금 크기의 몇 %"로만
-// 필요하다. 매번 새 PinSize를 손으로 계산하지 않도록 배율만 받는다. anchorY는 항상 같은
-// PIN_TIP_RATIO로 다시 구하므로, 배율이 달라져도 핀의 뾰족한 끝은 원래 좌표에서 벗어나지 않는다.
-export function scalePinSize(base: PinSize, factor: number): PinSize {
-  const width = Math.max(1, Math.round(base.width * factor));
-  const height = Math.max(1, Math.round(base.height * factor));
-  return { width, height, anchorX: Math.round(width / 2), anchorY: Math.round(height * PIN_TIP_RATIO) };
+export function visibleProjectCount(p: { partner?: string; projectCount?: number; projectSlugs?: string[] }): number {
+  return Math.min(p.projectCount ?? p.projectSlugs?.length ?? 0, projectLimit(p));
 }
-
-// 16진 색을 흰색 쪽으로 amount(0~1)만큼 섞는다. 그라디언트의 밝은 쪽 정지색을 만드는 용도.
-function lighten(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (channel: number) => Math.min(255, Math.round(channel + (255 - channel) * amount));
-  const r = mix((n >> 16) & 255);
-  const g = mix((n >> 8) & 255);
-  const b = mix(n & 255);
-  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
-}
-
-/**
- * 지도 마커용 SVG 문자열. 몸통(body)은 항상 브랜드색 하나뿐이고, 그룹 구분은 테두리+아이콘
- * 색(accent)만으로 한다 — 선택했다고 accent를 바꾸면 그 핀이 어느 그룹인지 알 수 없게
- * 되므로, 선택 상태는 여전히 크기와 테두리 두께로만 알린다.
- *
- * [몸통에도 아주 옅은 그라디언트] 완전 평면 단색은 배지가 스티커처럼 납작해 보였다. 위(살짝
- * 밝게)→아래(기본 네이비) 그라디언트로 아주 약하게만 입체감을 준다 — 색 자체(주황·초록·파랑
- * 대신 통일한 네이비)를 흐리지 않도록 옅은 물방울 핀 때(0.34)보다 훨씬 적게(0.14) 섞는다.
- * SVG 필터(블러)가 아니라 채우기 정의라 "마커 수천 개에서 필터 비용이 크다"는 제약과 무관하다.
- */
-export function pinSvg(opts: {
-  body: string;
-  accent: string;
-  iconPath: string;
-  tipDot?: string;
-  selected?: boolean;
-  headPath?: string;
-  ink?: string;
-  rim?: number;
-}): string {
-  const rimWidth = opts.rim ?? (opts.selected ? 2.8 : 1.8);
-  const dotR = opts.selected ? 2.6 : 2.1;
-  const gradId = `gb${opts.body.replace("#", "")}`;
+export function SponsorTag({ className = "", info = false }: { className?: string; info?: boolean }) {
+  // info: 단추 안에 들어가지 않는 자리(상세)에서만 눌러서 안내창을 연다 — 목록·카드는 줄 전체가 이미 단추라 모양만.
+  if (info)
+    return (
+      <button type="button" onClick={() => window.dispatchEvent(new Event(AD_INFO_EVENT))} aria-label="광고 정보 안내 보기" className={`${SPONSOR_TAG} ${className} relative before:absolute before:-inset-2 before:content-['']`}>
+        {SPONSOR_LABEL}
+        <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1" /><path d="M6 5.2v3.3M6 3.4v.1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>
+      </button>
+    );
   return (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48">' +
-    `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">` +
-    `<stop offset="0" stop-color="${lighten(opts.body, 0.14)}"/>` +
-    `<stop offset="1" stop-color="${opts.body}"/>` +
-    "</linearGradient></defs>" +
-    `<ellipse cx="20" cy="43.4" rx="${opts.selected ? 6 : 5.2}" ry="1.9" fill="rgba(20,24,40,${opts.selected ? ".22" : ".16"})"/>` +
-    `<path d="${opts.headPath ?? PIN_BADGE_PATH}" fill="url(#${gradId})" stroke="${opts.accent}" stroke-width="${rimWidth}" stroke-linejoin="round"/>` +
-    (opts.tipDot ? `<circle cx="20" cy="34.5" r="${dotR}" fill="${opts.tipDot}"/>` : "") +
-    '<g transform="translate(11.36 9.36) scale(.72)" fill="none" stroke="' +
-    (opts.ink ?? opts.accent) +
-    '" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">' +
-    opts.iconPath +
+    <span className={`${SPONSOR_TAG} ${className}`}>
+      {SPONSOR_LABEL}
+      <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.25" fill="none" stroke="currentColor" strokeWidth="1" /><path d="M6 5.2v3.3M6 3.4v.1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" /></svg>
+    </span>
+  );
+}
+// [12-20 대표 선택] 고른 핀은 장미(PIN_PICKED), 나머지 핀은 먹색 한 가지 — 분야는 핀 속 그림이 말한다.
+export const PIN_INK = "#0F2E20";
+
+// 뾰족한 끝은 viewBox(36×46) 의 (18, 43). 그림 폭을 주면 높이와 끝점이 같은 비율로 따라온다.
+export const RHYTHM_TIP_RATIO = 43 / 46;
+export function rhythmPinSvg(color: string, iconPath: string, width: number, ink = "#fff"): string {
+  const h = Math.round((width * 46) / 36);
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 36 46" aria-hidden="true">` +
+    '<path d="M4 4H32V32H23.5L18 43L12.5 32H4z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>' +
+    `<path d="M5.4 5.4H30.6V30.6H22.6L18 40L13.4 30.6H5.4z" fill="${color}"/>` +
+    `<g transform="translate(8.4 8.4) scale(.8)" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">` +
+    iconPath +
     "</g></svg>"
   );
 }
 
-export function placePinSvg(group: GroupId, sub: SubId | null | undefined, selected = false): string {
-  // 테두리를 굵게(2.6, 선택 3.4) 하고 아이콘은 흰색으로 — 업종색은 테두리, 업종 구별은 머리 모양이
-  // 맡는다. 끝의 라임 점은 머리 모양이 다르면 위치가 어긋나 보여 뺐다.
-  return pinSvg({
-    body: PIN_BASE,
-    accent: PIN_ACCENT_COLOR[group] ?? PIN_ACCENT_COLOR.park,
-    iconPath: iconPathFor(group, sub),
-    headPath: PIN_HEAD_PATH[group] ?? PIN_BADGE_PATH,
-    ink: "#ffffff",
-    rim: selected ? 3.4 : 2.6,
-    selected,
-  });
-}
-
-export function projectPinSvg(): string {
-  // 프로젝트 핀은 장소 핀과 색을 뒤집는다(라임 바탕 + 네이비 테두리/아이콘/점) — 이미 그렇게
-  // 구분해 왔고, 장소 핀이 몸통을 네이비로 바꾼 지금도 "이건 장소가 아니라 게시글"이라는
-  // 신호가 여전히 살아 있다.
-  return pinSvg({ body: PROJECT_PIN_COLOR, accent: PROJECT_PIN_INK, iconPath: PROJECT_ICON_PATH, tipDot: PROJECT_PIN_INK });
-}
-
-export function svgDataUri(svg: string): string {
-  return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+export function rhythmProjectPinSvg(width: number): string {
+  return rhythmPinSvg(PIN_NATURAL_PROJECT, PROJECT_ICON_PATH, width);
 }
 
 /* ────────────────────────── 화면(칩·목록·상세) ────────────────────────── */
@@ -307,7 +189,10 @@ export type InfoIconName =
   | "note"
   | "tag"
   | "area"
-  | "facility";
+  | "facility"
+  | "search"
+  | "locate"
+  | "list";
 
 export const INFO_ICON_PATHS: Record<InfoIconName, string> = {
   phone: '<rect x="8" y="2.8" width="8" height="18.4" rx="2"/><path d="M10.5 5.4h3"/><path d="M11 17.6h2"/>',
@@ -326,6 +211,9 @@ export const INFO_ICON_PATHS: Record<InfoIconName, string> = {
   // 면적(자/눈금) — 공원면적을 나타낼 때만 쓴다.
   area: '<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="2"/><path d="M8 3.6v3"/><path d="M12 3.6v3.6"/><path d="M16 3.6v3"/><path d="M3.6 8h3"/><path d="M3.6 12h3.6"/><path d="M3.6 16h3"/>',
   // 보유시설(그리드) — 운동·유희·편익시설처럼 여러 항목을 한 줄로 묶어 보여줄 때.
+  search: '<circle cx="10.6" cy="10.6" r="6.4"/><path d="M15.4 15.4 20.4 20.4"/>',
+  locate: '<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.6v3.2"/><path d="M12 18.2v3.2"/><path d="M2.6 12h3.2"/><path d="M18.2 12h3.2"/>',
+  list: '<path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4.6 6h.01"/><path d="M4.6 12h.01"/><path d="M4.6 18h.01"/>',
   facility: '<rect x="3.6" y="3.6" width="7.2" height="7.2" rx="1.2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="1.2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="1.2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="1.2"/>',
 };
 

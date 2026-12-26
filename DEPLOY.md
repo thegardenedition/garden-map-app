@@ -12,7 +12,10 @@ npm run dev
 
 http://localhost:3000 에서 확인.
 
-## Vercel 배포 (3분)
+## Vercel 배포 (3분) — ⚠️ 낡은 절차(12-10 이후 쓰지 않음)
+
+> 12-10부터 라이브 지도는 서울 서버 `https://map.magazinegreen.co.kr` 에서 돈다(웹플로 /garden-map iframe). Vercel `garden-map-app` 은 환경변수 0개로 라이브와 무관하다(12-23 확인). 배포는 오류 점검 세션이 서울 서버에서 한다. `NEXT_PUBLIC_*` 는 빌드 때 들어가므로 서울 서버 빌드 환경에 넣는다. 네이버 콘솔 Maps 앱(garden-map-test) Web 서비스 URL에는 `https://map.magazinegreen.co.kr` 가 등록돼 있다(12-23 확인). 아래는 기록용.
+
 
 1. 이 폴더를 GitHub 저장소로 올립니다.
    ```bash
@@ -26,6 +29,13 @@ http://localhost:3000 에서 확인.
 3. 프레임워크는 Next.js로 자동 감지됩니다. 별도 환경변수 설정 없이 바로 "Deploy" 누르면 됩니다
    (API 키들은 코드에 이미 포함되어 있음 — 기존 Webflow 배포본과 동일한 방식).
 4. 배포가 끝나면 `https://프로젝트명.vercel.app` 같은 주소가 생깁니다.
+
+## 네이버 리뉴얼(feat/naver-map-renewal) 라이브 전 점검
+- 먼저 웹플로 방침 시행 배너(12-26, 디자인 진단 발행)가 라이브인지 확인 → 그다음 [배포 예고] → 5분 → 대표 「예」. 네이버 지도 라이브는 방침 시행(2026-12-26) 뒤, 지도 안내 한 줄(로고 옆) 포함.
+- 서울 서버 빌드 환경변수: 네이버 키 2개(`NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`, `NEXT_PUBLIC_NAVER_MAP_STYLE_ID`), `NEXT_PUBLIC_SHOW_PROJECTS=on`. `NEXT_PUBLIC_PARTNER_GUIDE_URL`·`NEXT_PUBLIC_OWNER_EDIT_OPEN`은 총괄·대표 결정 전까지 비움.
+- 파트너(`partner`) 값은 03-15 판매 전엔 비어 있어야 한다. `TEMP MOCK`이 코드에 없는지 `grep -rn "TEMP MOCK" app components lib`.
+- 총괄 대조(12-20): 광고 표기는 법무 최종본(efa3a50·d36b825 기준) 그대로 / 「사업자 확인」 배지는 화면에서 뺌(대표 12-21) / 「내 주변」은 11km 격자 bbox만 서버로, 공원 거리는 브라우저 안에서 계산, 마지막 본 곳(gm-last-view)은 localStorage에만.
+- 채널그린 제외(법무 12-20): `lib/types.ts` 의 `isSameOperator` 가 지금 대장의 채널그린 사업장을 모두 잡는지 확인. 주소 이전·지점으로 새 번호가 생겼으면 목록을 고친다(표시 없이 노출 금지).
 
 ## ⚠️ 배포 후 반드시 해야 할 것: 카카오 개발자 콘솔에 새 도메인 등록
 

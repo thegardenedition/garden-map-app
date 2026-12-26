@@ -42,14 +42,15 @@ export default function PlaceDetailSheet({
         <>
           <motion.div
             key="backdrop"
-            className="pointer-events-none absolute inset-0 z-[var(--z-modal-backdrop)] bg-black/40"
+            className="pointer-events-none absolute inset-0 z-[var(--z-modal-backdrop)] bg-black/15"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           />
           <motion.div
             key="sheet"
-            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col rounded-t-[20px] bg-white shadow-[0_-20px_50px_-10px_rgba(0,0,0,0.12)]"
+            data-gm-detail-sheet
+            className="gpu absolute inset-x-0 bottom-0 z-[var(--z-modal-sheet)] flex max-h-[70dvh] flex-col border-t border-[var(--fg)] bg-[var(--color-paper)] text-[var(--fg)] shadow-[0_-16px_40px_-12px_rgba(0,0,0,0.18)]"
             initial={{ y: "105%" }}
             animate={{ y: 0 }}
             exit={{ y: "105%" }}
@@ -58,7 +59,7 @@ export default function PlaceDetailSheet({
             dragListener={false}
             dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.5 }}
+            dragElastic={{ top: 0, bottom: 1 }} // 아래로는 손가락을 1:1로 따라온다
             onDragEnd={handleDragEnd}
           >
             <div className="relative flex-shrink-0" style={{ minHeight: 32 }}>
@@ -68,17 +69,17 @@ export default function PlaceDetailSheet({
                 style={{ touchAction: "none", minHeight: 44 }}
                 onPointerDown={(e) => dragControls.start(e)}
               >
-                <div className="h-[5px] w-9 cursor-grab rounded-full bg-[#DADDEF] active:cursor-grabbing" />
+                <div className="h-[3px] w-8 cursor-grab bg-[var(--line)] active:cursor-grabbing" />
               </div>
               <button
                 onClick={onClose}
                 aria-label="닫기"
-                className="absolute right-3.5 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#EEF0FF] text-[13px] text-[var(--color-deep-blue)]"
+                className="absolute right-3 top-0 flex h-11 items-center px-2 text-[14px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4"
               >
-                ✕
+                닫기
               </button>
             </div>
-            <div className="overflow-y-auto px-5 pb-6">
+            <div className="overflow-y-auto px-6 pb-7">
               <DetailContent place={place} region={region} />
             </div>
           </motion.div>
