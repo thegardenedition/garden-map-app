@@ -866,6 +866,7 @@ export default function MapCanvas({
     selectedMarkerRef.current?.setMap(null);
     // 지금 카드 핀으로 이미 서 있던 곳이면 핀·이름표는 그대로, 고리만(디자인 진단 12-27).
     const enter = lastPreviewDrawnRef.current !== selectedPlaceId;
+    lastPreviewDrawnRef.current = selectedPlaceId; // 상세를 연 채 A→B→A 로 골라도 A 가 다시 커지게
     const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
     let target = pos;
     // 땅 고리는 직접 고른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다. 지도가 움직이면 도착(500ms) 즈음에 퍼진다.
