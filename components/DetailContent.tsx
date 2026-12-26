@@ -5,13 +5,13 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import type { Place, Region } from "@/lib/types";
 import { SUB_DEFS } from "@/lib/types";
-import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag, projectLimit, visibleProjectCount } from "@/lib/icons";
+import { CategoryIcon, InfoIcon, OWNER_EDIT_OPEN, SponsorTag, projectLimit } from "@/lib/icons";
 import { fetchNaverHomepage, fetchTourIntro, kakaoDirLink } from "@/lib/api";
 import { kakaoPlaceLink } from "@/lib/shareLink";
-import { useProjectPins } from "@/lib/queries";
+import { useProjectWorks } from "@/lib/queries";
+import { cityDistrict, hasRecord, leadWork, recordSummary, workThumb } from "./record";
 import ShareButton from "./ShareButton";
 
-const PROJECTS_ORIGIN = "https://projects.magazinegreen.co.kr"; // 아카이브 썸네일 경로가 /images/... 로 와서 붙인다
 import LeadModal from "./LeadModal";
 
 /*
@@ -118,12 +118,36 @@ export default function DetailContent({ place, region }: { place: Place; region:
 
   const subDef = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2);
   // [아카이브 연동 12-20] 이 업체가 한 프로젝트 — 짝은 프로젝트 맵 세션의 placeId 표(projectSlugs), 제목·주소는 아카이브 핀 목록에서.
-  const projectPins = useProjectPins();
-  const projectCount = visibleProjectCount(place);
-  const projects = (place.projectSlugs ?? []).slice(0, projectLimit(place)).flatMap((slug) => projectPins.data?.find((p) => p.slug === slug) ?? []);
+  // [취재 기록 12-26] 좌표 없는 작품(주택정원)도 상세 카드에는 나온다(지도 작품 핀은 대표 12-27 지시로 없음).
+  const projectWorks = useProjectWorks();
+  const summary = recordSummary(place);
+  const projects = (place.projectSlugs ?? []).slice(0, projectLimit(place)).flatMap((slug) => projectWorks.data?.find((p) => p.slug === slug) ?? []);
+  const pickSlug = place.editorPick?.projectSlug;
+  // 선정작이 카드 한도 밖이면 선정 줄에 링크만(작품 1편 유지, 대표 12-26)
+  const pickWork = pickSlug && !projects.some((p) => p.slug === pickSlug) ? projectWorks.data?.find((p) => p.slug === pickSlug) : undefined;
+  // [사례 사진 B — 대표 12-27, 시안 2차] 대표 작품 사진을 상세 맨 위에. 못 불러오면 사진 칸 없이 지금 상세로 돌아가고,
+  // 아래 「작품 · 기사」에서는 같은 작품 사진을 다시 넣지 않는다.
+  const lead = leadWork(place, projectWorks.data, projectLimit(place));
+  const [leadFailed, setLeadFailed] = useState<string | null>(null);
+  const showLead = lead && leadFailed !== lead.slug ? lead : undefined;
+  const cardProjects = showLead ? projects.filter((p) => p.slug !== showLead.slug) : projects;
 
   return (
     <div>
+      {showLead && (
+        // 높이는 화면의 24%, 낮은 화면(700 미만)은 18% — 이름·주소·단추가 첫 화면에 남게(디자인 진단 조건 ①).
+        <figure className="-mx-6 mb-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
+          <img src={workThumb(showLead.thumbnail)} alt="" onError={() => setLeadFailed(showLead.slug)} className="h-[24dvh] w-full bg-[var(--line)] object-cover [@media(max-height:699px)]:h-[18dvh]" />
+          {/* 띠는 사진 아래 — 사진을 가리지 않게(디자인 진단 12-27) */}
+          <figcaption className="flex h-11 items-center justify-between gap-3 border-b border-[var(--line)] px-6">
+            <span className="min-w-0 truncate text-[14px] font-semibold text-[var(--fg)]">작품 · {showLead.title}</span>
+            <a href={showLead.url} target="_top" className="flex h-11 flex-shrink-0 items-center text-[13px] text-[var(--fg-2)] underline decoration-[var(--line)] underline-offset-4">
+              작품 보기 →
+            </a>
+          </figcaption>
+        </figure>
+      )}
       {/* [C안 가이드북 12-20] 머리말 한 줄(분야 — 구) → 명조 이름 → 짧은 먹줄 → 정보. 상자·알약 없이 글자와 여백으로만. */}
       <p className="tp-meta flex items-baseline gap-2 text-[var(--fg-2)]">
         <span className="font-semibold text-[var(--color-accent)]">{(place.categoryDepth2 && subDef?.label) || "정원"}</span>
@@ -134,15 +158,41 @@ export default function DetailContent({ place, region }: { place: Place; region:
       {/* [대표 12-20] 네이버 상세처럼 이름 바로 아래 한 줄 */}
       {place.partner && <SponsorTag className="mt-2" info />}
       <div aria-hidden="true" className="my-4 h-px w-8 bg-[var(--fg)]" />
-      <p className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
+      {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
+      {/* [디자인 진단 12-27] 단추를 이름·짧은 먹줄 바로 아래로 — 정보 줄 수가 업체마다 달라 단추가 첫 화면 밖으로 밀리던 것. 긴 먹줄은 단추와 정보 사이. */}
+      <div className="flex items-center gap-6">
+        {tel && (
+          <a
+            href={`tel:${tel}`}
+            className="flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
+          >
+            전화
+          </a>
+        )}
+        <a
+          href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={
+            tel
+              ? "flex h-12 items-center text-[14px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
+              : "flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
+          }
+        >
+          길찾기
+        </a>
+      </div>
+      <div aria-hidden="true" className="mb-3 mt-6 h-px bg-[var(--fg)]" />
+
+      <p className="flex items-baseline gap-3 py-[5px] text-[14px] leading-[1.5]">
         <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">주소</span>
         <span className="min-w-0 flex-1 break-words [text-wrap:pretty] [word-break:keep-all]">{place.address}</span>
       </p>
-      {projectCount > 0 && (
-        <div className="mb-1.5 flex items-baseline gap-3 text-[14px] leading-[1.5]">
-          <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">프로젝트</span>
+      {summary && (
+        <div className="flex items-baseline gap-3 py-[5px] text-[14px] leading-[1.5]">
+          <span className="tp-meta w-16 flex-shrink-0 text-[var(--fg-2)]">작품 · 기사</span>
           <div className="min-w-0 flex-1">
-            <span className="font-semibold">{projectCount}편</span>
+            <span className="font-semibold">{summary}</span>
           </div>
         </div>
       )}
@@ -248,55 +298,54 @@ export default function DetailContent({ place, region }: { place: Place; region:
         </div>
       )}
 
-      {/* [전화·길찾기 — 12-20 대표 지시] 카드와 같은 두 칸. 결정 직전 화면에서 전화가 사라지던 문제. 번호가 없으면 길찾기만 꽉 채운다. */}
-      {/* [C안 12-20] 가는 먹줄 위에 행동 한 줄: 먹색 「전화하기」 하나만 칠하고, 길찾기는 밑줄 글자. */}
-      <div className="mt-5 flex items-center gap-6 border-t border-[var(--fg)] pt-6">
-        {tel && (
-          <a
-            href={`tel:${tel}`}
-            className="flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
-          >
-            전화
-          </a>
-        )}
-        <a
-          href={kakaoDirLink(place.placeName, place.coordinates[1], place.coordinates[0])}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={
-            tel
-              ? "flex h-12 items-center text-[14px] font-semibold text-[var(--fg)] underline decoration-1 underline-offset-[6px]"
-              : "flex h-12 items-center justify-center bg-[var(--fg)] px-6 text-[14px] font-semibold text-[var(--color-paper)]"
-          }
-        >
-          길찾기
-        </a>
-      </div>
-
       {/* [대표 12-20 「프로젝트 아카이브 카드」] 이 업체가 한 프로젝트를 사진 카드로 — 아카이브(projects.magazinegreen.co.kr)에 있는 것만. 가로로 넘겨 본다. 대표 12-24: 맨 아래 → 이름·연락처 바로 아래. */}
-      {projects.length > 0 && (
-        <section className="mt-8" aria-label="이 업체의 프로젝트">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h4 className="text-[14px] font-bold text-[var(--fg)]">이 업체의 프로젝트</h4>
-            <span className="tp-meta text-[var(--fg-2)]">매거진그린 아카이브</span>
-          </div>
+      {/* [취재 기록 — 대표 12-26] 편집부가 확인한 것만: 선정 → 작품 사진(한도 projectLimit) → 업체가 나온 기사(전부). 표시·순서는 돈과 무관. */}
+      {hasRecord(place) && (
+        <section className="mt-8" aria-label="작품 · 기사">
+          {/* 대표 12-27: 제목 「작품 · 기사」, 「매거진그린 편집부」 표시 뺌(업체 등재 작품까지 편집부 취재로 읽혀서). */}
+          <h4 className="mb-3 text-[14px] font-bold text-[var(--fg)]">작품 · 기사</h4>
+          {place.editorPick && (
+            <p className="mb-3 text-[14px] leading-[1.5] text-[var(--fg)] [word-break:keep-all]">
+              <span className="font-semibold">편집부 선정</span>
+              {place.editorPick.reason && <span className="text-[var(--fg-2)]"> — {place.editorPick.reason}</span>}
+              {pickWork && (
+                <a href={pickWork.url} target="_top" className="ml-2 inline-block py-1 underline decoration-[var(--line)] underline-offset-4">
+                  작품 보기 →
+                </a>
+              )}
+            </p>
+          )}
+          {cardProjects.length > 0 && (
           <ul className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-1" style={{ scrollPaddingInline: 24 }}>
-            {projects.map((p) => (
+            {cardProjects.map((p) => (
               <li key={p.slug} className="w-[200px] flex-shrink-0 snap-start">
                 <a href={p.url} target="_top" className="block">
                   {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
                   <img
-                    src={p.thumbnail.startsWith("http") ? p.thumbnail : `${PROJECTS_ORIGIN}${p.thumbnail}`}
+                    src={workThumb(p.thumbnail)}
                     alt=""
                     loading="lazy"
                     className="aspect-[4/3] w-full bg-[var(--line)] object-cover"
                   />
                   <span className="mt-2 block truncate text-[14px] font-semibold text-[var(--fg)]">{p.title}</span>
-                  <span className="tp-meta block truncate text-[var(--fg-2)]">{p.category} · {p.location}</span>
+                  <span className="tp-meta block truncate text-[var(--fg-2)]">{[p.category, typeof p.lat !== "number" ? cityDistrict(p.location) : p.location].filter(Boolean).join(" · ")}</span>
                 </a>
               </li>
             ))}
           </ul>
+          )}
+          {(place.articles?.length ?? 0) > 0 && (
+            <ul className="mt-4 border-t border-[var(--line)]" aria-label="이 업체가 나온 기사">
+              {place.articles!.map((a) => (
+                <li key={a.url} className="border-b border-[var(--line)]">
+                  <a href={a.url} target="_top" className="flex items-baseline justify-between gap-3 py-3 text-[14px] leading-[1.45] text-[var(--fg)]">
+                    <span className="min-w-0 [word-break:keep-all]">{a.title}</span>
+                    {a.sponsored && <span className="tp-meta flex-shrink-0 text-[var(--fg-2)]">협찬</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

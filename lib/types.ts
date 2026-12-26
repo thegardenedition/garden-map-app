@@ -69,6 +69,20 @@ export interface Place {
   // 아카이브 크레딧에 사람이 placeId를 직접 적은 매칭 표에서만 온다. 업체 이름 글자 맞춤으로 채우지 않는다.
   projectCount?: number;
   projectSlugs?: string[];
+  // [취재 기록 — 대표 12-26] 사람이 확인한 것만(lib/api.ts 표). 기사·선정은 돈과 무관하게 전부 보인다.
+  articles?: PressArticle[];
+  editorPick?: EditorPick;
+}
+
+export interface PressArticle {
+  title: string;
+  url: string; // 매거진 기사 번호 주소
+  sponsored?: boolean; // 협찬·브랜드 기사는 「협찬」 표시
+}
+
+export interface EditorPick {
+  reason?: string; // 한 줄
+  projectSlug?: string; // 선정 근거 작품. 카드 한도 밖이면 링크만
 }
 
 // [같은 운영사 표기 — 총괄 규칙집 3절, 2026-12-20] 채널그린은 매거진그린과 같은 사업자라, 지도에 나올 때 링크·카드·버튼 옆에
@@ -150,3 +164,6 @@ export interface ProjectPin {
   thumbnail: string;
   url: string;
 }
+
+/** 상세 카드용 작품. 주택정원·개인 테라스는 좌표가 없어 지도에 못 찍는다(대표 12-26). */
+export type ProjectWork = Omit<ProjectPin, "lat" | "lng"> & Partial<Pick<ProjectPin, "lat" | "lng">>;

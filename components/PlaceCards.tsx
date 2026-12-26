@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Place } from "@/lib/types";
 import { SUB_DEFS, formatDistance } from "@/lib/types";
 import { kakaoDirLink } from "@/lib/api";
-import { SponsorTag, visibleProjectCount } from "@/lib/icons";
+import { SponsorTag, projectLimit } from "@/lib/icons";
+import { useProjectWorks } from "@/lib/queries";
+import { leadWork, recordSummary, workThumb } from "./record";
 
 // shortcut: 카드는 앞에서부터 40장만 그린다(가로 넘기기라 그 뒤는 거의 안 본다). 전부 봐야 하면 「목록」.
 const MAX_CARDS = 40;
@@ -20,6 +22,8 @@ export default function PlaceCards({
   onActiveChange?: (placeId: string) => void; // 넘길 때마다 지금 카드의 곳 — 지도 핀을 띄운다
 }) {
   const shown = places.slice(0, MAX_CARDS);
+  const projectWorks = useProjectWorks();
+  const [failed, setFailed] = useState<Set<string>>(() => new Set()); // 못 불러온 작품 사진 — 그 카드는 글자만(디자인 진단 조건 ④)
   const scrollerRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<string | null>(null);
   const report = () => {
@@ -55,12 +59,28 @@ export default function PlaceCards({
         const subLabel = SUB_DEFS[place.categoryDepth1]?.find((s) => s.id === place.categoryDepth2)?.label;
         const region = place.address.split(" ").slice(0, 2).join(" ");
         const tel = place.contact?.match(/\+?[0-9][0-9-]{6,}/)?.[0];
+        const work = leadWork(place, projectWorks.data, projectLimit(place));
+        const showWork = work && !failed.has(work.slug) ? work : undefined;
+        const meta = showWork ? (place.articles?.length ? `기사 ${place.articles.length}` : "") : recordSummary(place);
         return (
           <article
             key={place.placeId}
             className="flex w-[calc(100%-40px)] flex-shrink-0 snap-start md:w-[calc(50%-36px)] border-t border-[var(--fg)] bg-[var(--color-paper)]"
           >
-            {place.photoUrl && (
+            {showWork ? (
+              // [사례 사진 A — 대표 12-27, 시안 2차] 왼쪽 112px 칸(오른쪽 여백 14 빼고 사진 98px 정사각) + 한 줄 이름. 카드 높이는 그대로라 넘겨도 시트가 들썩이지 않는다.
+              <button onClick={() => onSelect(place)} className="w-[112px] flex-shrink-0 pt-3 pr-3.5 text-left" aria-label={`${place.placeName} 작품 ${showWork.title}, 자세히 보기`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- 아카이브 사이트의 썸네일(외부 도메인) */}
+                <img
+                  src={workThumb(showWork.thumbnail)}
+                  alt=""
+                  loading="lazy"
+                  onError={() => setFailed((s) => new Set(s).add(showWork.slug))}
+                  className="aspect-square w-full bg-[var(--line)] object-cover"
+                />
+                <span className="tp-meta mt-1.5 block truncate text-[var(--fg)]">작품 · {showWork.title}</span>
+              </button>
+            ) : place.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={place.photoUrl} alt="" loading="lazy" className="w-[96px] flex-shrink-0 object-cover" />
             )}
@@ -68,7 +88,8 @@ export default function PlaceCards({
               <button onClick={() => onSelect(place)} className="min-w-0 text-left" aria-label={`${place.placeName} 자세히 보기`}>
                 <span className="tp-meta flex min-h-[18px] items-baseline gap-2 text-[var(--fg-2)]">
                   {subLabel}
-                  {visibleProjectCount(place) > 0 && <span>프로젝트 {visibleProjectCount(place)}</span>}
+                  {/* 사진이 보이면 작품 이름이 사진 아래 있으니 윗줄은 기사 수만(디자인 진단 12-27) */}
+                  {meta && <span>{meta}</span>}
                   {place.partner && <SponsorTag />}
                 </span>
                 <span className="tp-name mt-2 block truncate text-[22px] tracking-[-0.02em] text-[var(--fg)]">

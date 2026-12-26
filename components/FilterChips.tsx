@@ -196,6 +196,7 @@ export default function FilterChips({
               {GROUP_LABEL[g]}
             </GroupChip>
           ))}
+          {/* 「작품 있는 곳」 칩은 대표 12-27 지시로 뺐다 — 확인된 작품이 늘면 다시 단다(store.recordOnly 는 git 기록에서 살린다). */}
         </div>
         {/* [초기화] 검색어·지역·필터·내 주변을 한 번에 처음으로. 카테고리 칩과 같은 줄에 섞여
             있으면 이것도 필터인 줄 알게 되므로, 오른쪽 끝에 아이콘 버튼으로 떼어 놓는다. */}
