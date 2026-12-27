@@ -91,7 +91,9 @@ const PIN_CSS = `
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
-@media (hover:hover) and (pointer:fine){.gm-pn:hover .gm-dt{transform:scale(1.2)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
+@media (hover:hover) and (pointer:fine){.gm-pn:not(.gm-on):hover .gm-dt{transform:scale(1.2)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}.gm-land.gm-in .gm-dt{animation-name:gmPinDropH}}
+/* PC: 고른 핀은 커서 밑에 새로 태어나 hover 확대(1.2)가 살면 꿀렁인다 — 고른 핀엔 hover 를 끄고, 올려 둔 점(28.8px)에서 작아지지 않게 .85 에서 시작(디자인 진단 12-27) */
+@keyframes gmPinDropH{0%{transform:scale(.85)}100%{transform:none}}
 /* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
    테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상은 테두리를 굵게. 먹색 채움은 카드 번호 네모(.gm-no)에 양보한다 — 둘이 헷갈리지 않게. */
 .gm-cl-hit{position:relative;cursor:pointer}
@@ -543,7 +545,8 @@ export default function MapCanvas({
     };
     const points: { item: Place; x: number; y: number }[] = [];
     for (const place of places) {
-      if (place.placeId === selectedPlaceId || place.placeId === previewPlaceId) continue; // 고른 핀·지금 카드 핀은 따로 그린다
+      // 고른 핀(없으면 지금 카드 핀)은 따로 그린다. 상세가 열리면 카드 핀은 안 그려지니 그 곳은 여기서 그대로 그린다(디자인 진단 12-27).
+      if (place.placeId === (selectedPlaceId ?? previewPlaceId)) continue;
       const [lng, lat] = place.coordinates;
       if (!lat || !lng) continue;
       const o = toW(lat, lng);
@@ -551,12 +554,13 @@ export default function MapCanvas({
     }
     // [12-20 지도 개선] 고른 핀·카드 핀(이름표 포함) 밑에 깔리는 묶음·핀은 잠깐 비킨다 — 「01」 밑에 「151」이 비치지 않게.
     const covers: { x0: number; x1: number; y0: number; y1: number }[] = [];
-    for (const id of [selectedPlaceId, previewPlaceId]) {
+    for (const id of [selectedPlaceId ?? previewPlaceId]) {
       const sp = id ? places.find((p) => p.placeId === id) : null;
       if (!sp) continue;
       const o = toW(sp.coordinates[1], sp.coordinates[0]);
       const lw = labelWidth(shortName(sp.placeName), 14) + 24;
-      const left = id === previewPlaceId && id !== selectedPlaceId && previewLabelSide(sp) === "left";
+      // 고른 핀도 끝에 서 있으면 이름표가 왼쪽에 붙는다. 지도가 움직이는 동안은 어긋나도 멈춘 뒤 다시 그릴 때 맞는다.
+      const left = previewLabelSide(sp) === "left";
       covers.push({ x0: o.x - 30 - (left ? lw : 0), x1: o.x + 30 + (left ? 0 : lw), y0: o.y - 50, y1: o.y + 8 });
     }
     // 목록 앞 번호(01~10)는 묶지 않는다 — 넓게 볼 때 숫자 원 속에 들어가 목록과 지도가 끊겼다.
@@ -870,8 +874,8 @@ export default function MapCanvas({
     const pos = new N.LatLng(place.coordinates[1], place.coordinates[0]);
     let target = pos;
     // 땅 고리는 직접 고른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다. 지도가 움직이면 도착(500ms) 즈음에 퍼진다.
-    const put = (ld: string) => {
-      const sel = pinHtml(place, { label: true, selected: true, enter, land: ld });
+    const put = (ld: string, label: true | "left" = true) => {
+      const sel = pinHtml(place, { label, selected: true, enter, land: ld });
       selectedMarkerRef.current = new N.Marker({
         map,
         position: pos,
@@ -905,7 +909,7 @@ export default function MapCanvas({
         const x = tip.x - nw.x;
         const y = tip.y - nw.y;
         // 12-20: 시트 윗변에 딱 붙은 핀은 가려 보인다 — 끝이 시트에서 40px 넘게 떨어져 있어야 그대로 둔다.
-        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 40) return put(".12s");
+        if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bandBottom - 40) return put(".12s", previewLabelSide(place)); // 지도가 안 움직이니 화면 끝이면 이름표를 왼쪽에
       }
       // 화면 가운데에서 띠 가운데까지의 거리(shiftPx)만큼 중심을 아래로 옮긴다. 지금 줌의 좌표계라 배율을 맞춘다.
       const endZoom = Math.max(targetZoom, map.getZoom());
