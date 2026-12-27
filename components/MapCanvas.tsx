@@ -357,6 +357,7 @@ export default function MapCanvas({
   const lastPreviewDrawnRef = useRef<string | null>(null); // 카드 핀으로 마지막에 그린 곳 — 같은 곳을 다시 그릴 땐 움직이지 않는다
   const previewMarkerRef = useRef<any>(null);
   const previewSideRef = useRef<true | "left">(true);
+  const selectedSideRef = useRef<true | "left">(true); // 고른 핀 이름표 방향 — 끌고 난 뒤 다시 잰다
   // 지금 카드 핀의 이름표가 지도 오른쪽 끝을 넘으면 왼쪽에 단다 — 끝에 걸린 핀의 이름이 잘리지 않게(디자인 진단 12-26).
   const previewLabelSide = (place: Place): true | "left" => {
     const N = window.naver?.maps;
@@ -875,6 +876,7 @@ export default function MapCanvas({
     let target = pos;
     // 땅 고리는 직접 고른 핀에만 — 카드 넘길 때마다 퍼지면 시끄럽다. 지도가 움직이면 도착(500ms) 즈음에 퍼진다.
     const put = (ld: string, label: true | "left" = true) => {
+      selectedSideRef.current = label;
       const sel = pinHtml(place, { label, selected: true, enter, land: ld });
       selectedMarkerRef.current = new N.Marker({
         map,
@@ -967,14 +969,17 @@ export default function MapCanvas({
   // 끌고 난 뒤 이름표 방향만 다시 잰다(지도를 다시 옮기지는 않는다).
   useEffect(() => {
     const N = window.naver?.maps;
-    const m = previewMarkerRef.current;
-    const place = previewPlaceId ? places.find((p) => p.placeId === previewPlaceId) : null;
-    if (!N || !m || !place) return;
-    const side = previewLabelSide(place);
-    if (side === previewSideRef.current) return;
-    previewSideRef.current = side;
-    const pv = pinHtml(place, { label: side, selected: true });
-    m.setIcon({ content: pv.html, anchor: new N.Point(pv.ax, pv.ay) });
+    if (!N) return;
+    // 카드 핀과 고른 핀 둘 다(디자인 진단 12-27). enter·land 없이 바꿔 다시 움직이지 않는다
+    for (const [m, id, ref] of [[previewMarkerRef.current, previewPlaceId, previewSideRef], [selectedMarkerRef.current, selectedPlaceId, selectedSideRef]] as const) {
+      const place = m && id ? places.find((p) => p.placeId === id) : null;
+      if (!place) continue;
+      const side = previewLabelSide(place);
+      if (side === ref.current) continue;
+      ref.current = side;
+      const pv = pinHtml(place, { label: side, selected: true });
+      m.setIcon({ content: pv.html, anchor: new N.Point(pv.ax, pv.ay) });
+    }
   }, [viewTick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
