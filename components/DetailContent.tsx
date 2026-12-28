@@ -294,7 +294,7 @@ export default function DetailContent({ place, region }: { place: Place; region:
             muted={!place.homepageDirect && !naverHomepage.data}
             href={place.homepageDirect || naverHomepage.data}
           />
-          <InfoRow icon={<InfoIcon name="pin" />} label="정보 제공" value={place.homepage ? "카카오맵" : "네이버"} />
+          {/* [12-29 대표] 「정보 제공」 줄은 뺀다 — 홈페이지 유무로 카카오/네이버를 정해 협회·산림청 대장 업체에도 틀린 출처가 보였다(총괄 확인). */}
         </div>
       )}
 
