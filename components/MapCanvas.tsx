@@ -112,9 +112,10 @@ const PIN_CSS = `
 @keyframes gmLand{0%{transform:scale(.3)}100%{transform:scale(1.6)}}
 @keyframes gmLandFade{0%{opacity:.8}100%{opacity:0}}
 /* [12-20 애플 검사 ①] 손가락이 닿는 순간 반응 */
-.gm-pn:active .gm-dt{transform:scale(1.2);transition-duration:0s}
+/* [12-29 애플 검사] 아이폰 사파리·네이버 지도 터치에선 :active 가 안 켜질 수 있어 손이 닿을 때 gm-press 를 직접 붙인다 */
+.gm-pn:active .gm-dt,.gm-pn.gm-press .gm-dt{transform:scale(1.2);transition-duration:0s}
 .gm-sp .gm-sp-ph{transition:transform 120ms ease-out}
-.gm-sp:active .gm-sp-ph{transform:scale(1.08);transition-duration:0s}
+.gm-sp:active .gm-sp-ph,.gm-sp.gm-press .gm-sp-ph{transform:scale(1.08);transition-duration:0s}
 @media (prefers-reduced-motion:reduce){.gm-in .gm-dt,.gm-in .gm-lb{animation:none}.gm-land .gm-dt::before{display:none}.gm-dt,.gm-sp .gm-sp-ph{transition:none}}
 `;
 
@@ -965,6 +966,42 @@ export default function MapCanvas({
     if (x >= 24 && x <= mapDiv.clientWidth - 24 && y - h >= topPx + 8 && y <= bottomPx - 40) return;
     map.panBy(new N.Point(x - mapDiv.clientWidth / 2, y - (topPx + bottomPx + h) / 2));
   }, [previewPlaceId, previewPan, selectedPlaceId, places, mapReady, numberOf]);
+
+  // 손가락이 핀에 닿는 순간 눌림 표시(gm-press). 떼거나, 취소되거나, 10px 넘게 끌면(지도 이동) 뗀다.
+  // 캡처 단계에서 들어서 지도가 터치를 가져가도 먼저 받는다. 누르기 판정·선택은 네이버 클릭 그대로.
+  useEffect(() => {
+    const div = mapDivRef.current;
+    if (!div) return;
+    let el: HTMLElement | null = null;
+    let x0 = 0;
+    let y0 = 0;
+    const clear = () => {
+      el?.classList.remove("gm-press");
+      el = null;
+    };
+    const down = (e: PointerEvent) => {
+      clear();
+      if (!e.isPrimary) return;
+      el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>(".gm-pn, .gm-sp") ?? null;
+      if (!el) return;
+      x0 = e.clientX;
+      y0 = e.clientY;
+      el.classList.add("gm-press");
+    };
+    const move = (e: PointerEvent) => {
+      if (el && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clear();
+    };
+    div.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", clear, true);
+    window.addEventListener("pointercancel", clear, true);
+    return () => {
+      div.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", clear, true);
+      window.removeEventListener("pointercancel", clear, true);
+    };
+  }, []);
 
   // 끌고 난 뒤 이름표 방향만 다시 잰다(지도를 다시 옮기지는 않는다).
   useEffect(() => {
