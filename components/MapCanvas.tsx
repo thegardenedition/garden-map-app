@@ -91,8 +91,10 @@ const PIN_CSS = `
 .gm-tip{display:none;position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);max-width:260px;background:#fff;color:#0F2E20;padding:8px 12px;font:600 14px/1.45 Pretendard,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none;line-height:1.45}
 .gm-tip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .gm-tip span{display:block;color:#56625A;font-weight:400;font-size:12px;overflow:hidden;text-overflow:ellipsis}
-@media (hover:hover) and (pointer:fine){.gm-pn:not(.gm-on):hover .gm-dt{transform:scale(1.2)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}.gm-land.gm-in .gm-dt{animation-name:gmPinDropH}}
-/* PC: 고른 핀은 커서 밑에 새로 태어나 hover 확대(1.2)가 살면 꿀렁인다 — 고른 핀엔 hover 를 끄고, 올려 둔 점(28.8px)에서 작아지지 않게 .85 에서 시작(디자인 진단 12-27) */
+@media (hover:hover) and (pointer:fine){.gm-pn:not(.gm-on):hover .gm-dt{transform:scale(1.2)}.gm-pn:not(.gm-on):hover .gm-tip{display:block}}
+/* 고른 핀은 눌린 점(28.8px, 마우스 hover·손가락 gm-press)에서 작아지지 않게 .85 에서 시작 — PC·휴대폰 모두(디자인 진단 12-27·12-29).
+   PC 는 고른 핀에 hover 확대를 꺼서 커서 밑에 새로 태어난 핀이 꿀렁이지 않게. 카드 넘김(gm-land 없음)은 .7 그대로 */
+.gm-land.gm-in .gm-dt{animation-name:gmPinDropH}
 @keyframes gmPinDropH{0%{transform:scale(.85)}100%{transform:none}}
 /* [묶음 원 보완 12-20] 외부 지도 스킬(maplibre·mapbox cartography) 기준: 색만으로 구별하지 말고 크기·채움으로 위계를,
    테두리는 얇게, 바닥에 붙은 그림자로 지도 위에 놓인 느낌을. 100곳 이상은 테두리를 굵게. 먹색 채움은 카드 번호 네모(.gm-no)에 양보한다 — 둘이 헷갈리지 않게. */
