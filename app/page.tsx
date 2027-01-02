@@ -63,6 +63,15 @@ const GEO_FALLBACK_OPTS: PositionOptions = {
   maximumAge: 120000,
 };
 
+// [지도를 열 때 자동 위치 — 2027-01-02 대표 「스마트폰 로딩이 미친 속도로 늦어」] 자동 시작은 서버로 11km 칸만
+// 보내므로 GPS 정밀도가 필요 없다. GEO_OPTS(GPS 10초)+재시도(6초)를 그대로 쓰면 휴대폰에서 최대 16초 뒤에야
+// 화면이 「내 주변」으로 바뀌었다. 최근 위치나 Wi-Fi·기지국 위치로 곧바로 연다. ◎ 버튼은 그대로 정밀 위치.
+const GEO_AUTO_OPTS: PositionOptions = {
+  enableHighAccuracy: false,
+  timeout: 5000,
+  maximumAge: 600000,
+};
+
 function getPositionWithFallback(
   onOk: (pos: GeolocationPosition) => void,
   onErr: (err: GeolocationPositionError) => void
@@ -355,7 +364,11 @@ export default function Page() {
       return;
     }
     setLocating(true);
-    getPositionWithFallback(
+    const locate = auto
+      ? (ok: PositionCallback, fail: PositionErrorCallback) =>
+          navigator.geolocation.getCurrentPosition(ok, fail, GEO_AUTO_OPTS)
+      : getPositionWithFallback;
+    locate(
       (pos) => {
         setLocating(false);
         if (auto && userActedRef.current) return;
